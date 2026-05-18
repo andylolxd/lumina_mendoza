@@ -38,6 +38,23 @@ export type MozoProduct = {
   pathLabel: string
 }
 
+type BasketLine = {
+  product: MozoProduct
+  qty: number
+  variantId: string | null
+  variantLabel: string | null
+}
+
+function basketLineKey(productId: string, variantId: string | null): string {
+  return variantId ? `${productId}:${variantId}` : productId
+}
+
+function listedVariants(product: ProductRow) {
+  return [...(product.variants ?? [])]
+    .filter((v) => v.active !== false)
+    .sort((a, b) => a.sort_order - b.sort_order)
+}
+
 function sortByOrder<T extends { sort_order: number }>(arr: T[] | null | undefined): T[] {
   return [...(arr ?? [])].sort((a, b) => a.sort_order - b.sort_order)
 }
@@ -169,17 +186,23 @@ function StockProductLine({
 }: {
   product: ProductRow
   pathSegments: [string, string, string | null]
-  ticketQty: number
-  onInc: () => void
-  onDec: () => void
+  ticketQty: (variantId: string | null) => number
+  onInc: (variantId: string | null, variantLabel: string | null) => void
+  onDec: (variantId: string | null, variantLabel: string | null) => void
   onOpenPhotos?: () => void
 }) {
+  const variants = listedVariants(product)
+  const hasVariants = variants.length > 0
+  const [variantId, setVariantId] = useState<string | null>(() => variants[0]?.id ?? null)
+  const selectedVariant = variantId ? variants.find((v) => v.id === variantId) : null
   const mozo = toMozoProduct(product, pathSegments)
   const paths = collectProductImagePaths(product)
   const thumbUrl = paths[0] ? getPublicUrlFromPath(paths[0]) : null
-  const maxStock = product.stock_quantity
+  const maxStock = selectedVariant?.stock_quantity ?? product.stock_quantity
   const unitPrice = mozo.price
   const canZoom = paths.length > 0 && onOpenPhotos
+  const qty = ticketQty(variantId)
+  const variantLabel = selectedVariant?.size_label ?? null
 
   return (
     <article className="overflow-visible rounded-lg border border-red-500/45 bg-zinc-950/25 p-2 shadow-md ring-1 ring-red-500/25 sm:p-3">
@@ -223,30 +246,48 @@ function StockProductLine({
             ) : null}
             <p className="mt-2 text-rose-300">{formatMoneyArs(unitPrice)}</p>
             <p className="mt-1 text-[11px] text-zinc-500">
-              Stock ficha: {maxStock}
+              Stock{hasVariants && selectedVariant ? ` talle ${selectedVariant.size_label}` : ''}:{' '}
+              {maxStock}
               {mozo.pathLabel ? (
                 <span className="mt-0.5 block truncate text-[10px] text-zinc-600">
                   {mozo.pathLabel}
                 </span>
               ) : null}
             </p>
+            {hasVariants ? (
+              <label className="mt-2 block text-[11px] text-zinc-400">
+                Talle
+                <select
+                  value={variantId ?? ''}
+                  onChange={(e) => setVariantId(e.target.value || null)}
+                  className="mt-1 w-full rounded border border-zinc-600 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+                >
+                  {variants.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.size_label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <div className="mt-2 flex items-center gap-2">
               <button
                 type="button"
-                disabled={ticketQty <= 0}
+                disabled={qty <= 0 || (hasVariants && !variantId)}
                 aria-label="Quitar uno del ticket"
-                onClick={onDec}
+                onClick={() => onDec(variantId, variantLabel)}
                 className={minusBtnClass}
               >
                 −
               </button>
               <span className="min-w-[2rem] text-center text-sm font-semibold tabular-nums text-zinc-100">
-                {ticketQty}
+                {qty}
               </span>
               <button
                 type="button"
+                disabled={hasVariants && !variantId}
                 aria-label="Sumar uno al ticket"
-                onClick={onInc}
+                onClick={() => onInc(variantId, variantLabel)}
                 className={plusBtnClass}
               >
                 +
@@ -268,8 +309,14 @@ function StockProductGrid({
 }: {
   products: ProductRow[]
   pathSegmentsForProduct: (_p: ProductRow) => [string, string, string | null]
-  ticketQty: (productId: string) => number
-  onAdjust: (product: ProductRow, pathSegments: [string, string, string | null], delta: number) => void
+  ticketQty: (productId: string, variantId: string | null) => number
+  onAdjust: (
+    product: ProductRow,
+    pathSegments: [string, string, string | null],
+    variantId: string | null,
+    variantLabel: string | null,
+    delta: number,
+  ) => void
   onOpenPhotos: (product: ProductRow) => void
 }) {
   return (
@@ -281,9 +328,9 @@ function StockProductGrid({
             <StockProductLine
               product={p}
               pathSegments={segs}
-              ticketQty={ticketQty(p.id)}
-              onInc={() => onAdjust(p, segs, 1)}
-              onDec={() => onAdjust(p, segs, -1)}
+              ticketQty={(variantId) => ticketQty(p.id, variantId)}
+              onInc={(variantId, variantLabel) => onAdjust(p, segs, variantId, variantLabel, 1)}
+              onDec={(variantId, variantLabel) => onAdjust(p, segs, variantId, variantLabel, -1)}
               onOpenPhotos={() => onOpenPhotos(p)}
             />
           </li>
@@ -307,9 +354,7 @@ export function StockMozo({
   onUserOpenedPanel?: () => void
 }) {
   const [q, setQ] = useState('')
-  const [basket, setBasket] = useState<
-    Record<string, { product: MozoProduct; qty: number }>
-  >({})
+  const [basket, setBasket] = useState<Record<string, BasketLine>>({})
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [lightbox, setLightbox] = useState<ProductLightboxPayload | null>(null)
@@ -324,24 +369,36 @@ export function StockMozo({
   const totalInCatalog = useMemo(() => countProductsInTree(sortedCatalog), [sortedCatalog])
 
   const ticketQty = useCallback(
-    (productId: string) => basket[productId]?.qty ?? 0,
+    (productId: string, variantId: string | null) =>
+      basket[basketLineKey(productId, variantId)]?.qty ?? 0,
     [basket],
   )
 
   const adjustTicket = useCallback(
-    (product: ProductRow, pathSegments: [string, string, string | null], delta: number) => {
+    (
+      product: ProductRow,
+      pathSegments: [string, string, string | null],
+      variantId: string | null,
+      variantLabel: string | null,
+      delta: number,
+    ) => {
       const mozo = toMozoProduct(product, pathSegments)
       if (delta === 0) return
+      if (listedVariants(product).length > 0 && !variantId) return
+      const key = basketLineKey(mozo.id, variantId)
       setBasket((prev) => {
-        const cur = prev[mozo.id]
+        const cur = prev[key]
         const currentQty = cur?.qty ?? 0
         const next = currentQty + delta
         if (next <= 0) {
           const rest = { ...prev }
-          delete rest[mozo.id]
+          delete rest[key]
           return rest
         }
-        return { ...prev, [mozo.id]: { product: mozo, qty: next } }
+        return {
+          ...prev,
+          [key]: { product: mozo, qty: next, variantId, variantLabel },
+        }
       })
     },
     [],
@@ -370,17 +427,17 @@ export function StockMozo({
     if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedPanel()
   }
 
-  function setQty(id: string, qty: number) {
+  function setQty(lineKey: string, qty: number) {
     setBasket((prev) => {
-      const cur = prev[id]
+      const cur = prev[lineKey]
       if (!cur) return prev
       const qn = Math.max(0, Math.floor(qty))
       if (qn === 0) {
         const rest = { ...prev }
-        delete rest[id]
+        delete rest[lineKey]
         return rest
       }
-      return { ...prev, [id]: { ...cur, qty: qn } }
+      return { ...prev, [lineKey]: { ...cur, qty: qn } }
     })
   }
 
@@ -408,6 +465,9 @@ export function StockMozo({
       product_id: l.product.id,
       quantity: l.qty,
       unit_price: l.product.price,
+      ...(l.variantId
+        ? { variant_id: l.variantId, size_label: l.variantLabel ?? undefined }
+        : {}),
     }))
     const { error } = await sb.rpc('register_in_person_sale', { lines: payload })
     setBusy(false)
@@ -630,12 +690,19 @@ export function StockMozo({
             <p className="text-xs text-white">Vacío</p>
           ) : (
             <ul className="space-y-2 text-sm">
-              {lines.map((l) => (
-                <li key={l.product.id} className="flex items-center gap-2">
-                  <span className="flex-1 truncate">{l.product.name}</span>
+              {lines.map((l) => {
+                const lineKey = basketLineKey(l.product.id, l.variantId)
+                return (
+                <li key={lineKey} className="flex items-center gap-2">
+                  <span className="flex-1 truncate">
+                    {l.product.name}
+                    {l.variantLabel ? (
+                      <span className="text-rose-200/90"> · talle {l.variantLabel}</span>
+                    ) : null}
+                  </span>
                   <input
-                    id={`stock-mozo-line-qty-${l.product.id}`}
-                    name={`stock_mozo_line_qty_${l.product.id}`}
+                    id={`stock-mozo-line-qty-${lineKey}`}
+                    name={`stock_mozo_line_qty_${lineKey}`}
                     type="number"
                     min={1}
                     autoComplete="off"
@@ -643,14 +710,15 @@ export function StockMozo({
                     className="w-14 rounded border border-zinc-700 bg-zinc-950 px-1 text-center text-xs"
                     value={l.qty}
                     onChange={(e) =>
-                      setQty(l.product.id, Number.parseInt(e.target.value, 10))
+                      setQty(lineKey, Number.parseInt(e.target.value, 10))
                     }
                   />
                   <span className="w-24 text-right text-amber-100">
                     {formatMoneyArs(l.product.price * l.qty)}
                   </span>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
           <div className="mt-2 flex justify-between border-t border-amber-900/40 pt-2 text-sm font-semibold">

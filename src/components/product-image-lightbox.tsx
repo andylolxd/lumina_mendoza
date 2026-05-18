@@ -3,6 +3,7 @@
 import { formatMoneyArs } from '@/lib/format'
 import { getPublicUrlFromPath } from '@/lib/publicUrl'
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export type ProductLightboxPayload = {
   id: string
@@ -28,12 +29,20 @@ export function ProductImageLightbox({
   open,
   payload,
   onClose,
+  /** Solo Estadísticas: monta en body para no recortarse en paneles con overflow. */
+  portalToBody = false,
 }: {
   open: boolean
   payload: ProductLightboxPayload | null
   onClose: () => void
+  portalToBody?: boolean
 }) {
   const [index, setIndex] = useState(0)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const paths = payload?.imagePaths ?? []
   const urls = paths
@@ -68,31 +77,55 @@ export function ProductImageLightbox({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose, go])
 
+  useEffect(() => {
+    if (!open || !portalToBody) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [open, portalToBody])
+
   if (!open || !payload || urls.length === 0) return null
+  if (portalToBody && !mounted) return null
 
   const src = urls[index] ?? urls[0]
   const focusLower = payload.focusLower === true
+
   const mainImageClass = focusLower
-    ? 'h-full w-full object-contain object-[center_calc(50%-1cm)] origin-[center_calc(50%-1cm)] transition-opacity duration-300 scale-[1.5] md:scale-100'
-    : 'h-full w-full origin-center object-contain transition-opacity duration-300 scale-[1.5] md:scale-100'
+    ? portalToBody
+      ? 'h-full w-full object-contain object-[center_calc(50%-1cm)] origin-[center_calc(50%-1cm)] transition-opacity duration-300'
+      : 'h-full w-full object-contain object-[center_calc(50%-1cm)] origin-[center_calc(50%-1cm)] transition-opacity duration-300 scale-[1.5] md:scale-100'
+    : portalToBody
+      ? 'h-full w-full origin-center object-contain transition-opacity duration-300'
+      : 'h-full w-full origin-center object-contain transition-opacity duration-300 scale-[1.5] md:scale-100'
+
   const thumbImageClass = focusLower
     ? 'h-full w-full object-cover object-[center_calc(50%-1cm)]'
     : 'h-full w-full object-cover'
 
-  return (
+  const overlayZ = portalToBody ? 'z-[200]' : 'z-[80]'
+  const dialogClass = portalToBody
+    ? 'relative flex min-h-0 w-full max-w-md flex-col overflow-y-auto overflow-x-hidden rounded-2xl border border-rose-900/40 bg-zinc-950 shadow-2xl shadow-black/60 ring-1 ring-rose-950/30 [max-height:min(92vh,720px)] md:max-w-lg'
+    : 'relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl border border-rose-900/40 bg-zinc-950 shadow-2xl shadow-black/60 ring-1 ring-rose-950/30 [max-height:min(88vh,640px)] md:max-w-lg md:[zoom:0.8]'
+
+  const imageFrameClass = portalToBody
+    ? 'relative mx-auto aspect-[4/3] w-full max-h-[min(50vh,280px)] max-w-[min(100%,360px)] overflow-visible rounded-lg bg-black/40 sm:max-h-[320px] sm:max-w-[400px]'
+    : 'relative mx-auto aspect-[4/3] w-full max-h-[min(42vw,220px)] max-w-[320px] overflow-hidden rounded-lg bg-black/40 sm:max-h-[240px] sm:max-w-[340px]'
+
+  const overlay = (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-2 backdrop-blur-md sm:p-4"
+      className={`fixed inset-0 ${overlayZ} flex items-center justify-center bg-black/80 p-2 backdrop-blur-md sm:p-4`}
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      {/* Misma columna que en móvil; en md+ zoom 80% en escritorio */}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-lightbox-title"
-        className="relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl border border-rose-900/40 bg-zinc-950 shadow-2xl shadow-black/60 ring-1 ring-rose-950/30 [max-height:min(88vh,640px)] md:max-w-lg md:[zoom:0.8]"
+        className={dialogClass}
       >
         <button
           type="button"
@@ -105,14 +138,9 @@ export function ProductImageLightbox({
 
         <div className="shrink-0 border-b border-zinc-800 bg-zinc-900">
           <div className="relative mx-auto w-full px-2 pt-9 pb-1 sm:px-3 sm:pt-10">
-            <div className="relative mx-auto aspect-[4/3] w-full max-h-[min(42vw,220px)] max-w-[320px] overflow-hidden rounded-lg bg-black/40 sm:max-h-[240px] sm:max-w-[340px]">
+            <div className={imageFrameClass}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                key={src}
-                src={src}
-                alt=""
-                className={mainImageClass}
-              />
+              <img key={src} src={src} alt="" className={mainImageClass} />
               {urls.length > 1 ? (
                 <>
                   <button
@@ -165,13 +193,20 @@ export function ProductImageLightbox({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-4 sm:px-4 sm:py-4">
-          <h2 id="product-lightbox-title" className="pr-8 text-base font-semibold leading-snug text-rose-100 sm:text-lg">
+          <h2
+            id="product-lightbox-title"
+            className="pr-8 text-base font-semibold leading-snug text-rose-100 sm:text-lg"
+          >
             {payload.name}
           </h2>
           {payload.description ? (
-            <p className="mt-2 text-sm leading-relaxed text-zinc-300 sm:text-[0.9375rem]">{payload.description}</p>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-300 sm:text-[0.9375rem]">
+              {payload.description}
+            </p>
           ) : null}
-          <p className="mt-3 text-lg font-semibold text-rose-300 sm:text-xl">{formatMoneyArs(Number(payload.price))}</p>
+          <p className="mt-3 text-lg font-semibold text-rose-300 sm:text-xl">
+            {formatMoneyArs(Number(payload.price))}
+          </p>
           {urls.length > 1 ? (
             <p className="mt-2 text-xs text-zinc-500">
               {index + 1} / {urls.length} · tocá una miniatura o usá ← →
@@ -181,4 +216,10 @@ export function ProductImageLightbox({
       </div>
     </div>
   )
+
+  if (portalToBody) {
+    return createPortal(overlay, document.body)
+  }
+
+  return overlay
 }

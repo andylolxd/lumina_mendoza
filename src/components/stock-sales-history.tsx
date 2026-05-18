@@ -13,11 +13,19 @@ function toInputDate(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-type SaleLine = {
+export type StatsSaleLine = {
   quantity: number
   unit_price: number
   product_id: string
-  products: { name: string } | null
+  variant_id?: string | null
+  size_label?: string | null
+  products: {
+    name: string
+    image_path: string | null
+    image_gallery?: unknown
+    subcategories: { categories: { name: string } | null } | null
+  } | null
+  product_variants?: { size_label: string } | null
 }
 
 export type InPersonSaleRow = {
@@ -25,7 +33,7 @@ export type InPersonSaleRow = {
   sold_at: string
   sold_by_email: string | null
   sold_by_display_name: string | null
-  in_person_sale_lines: SaleLine[] | null
+  in_person_sale_lines: StatsSaleLine[] | null
 }
 
 function startOfLocalDay(d: Date): Date {
@@ -86,6 +94,8 @@ export function StockSalesHistory({
           quantity,
           unit_price,
           product_id,
+          variant_id,
+          size_label,
           products ( name )
         )
       `,

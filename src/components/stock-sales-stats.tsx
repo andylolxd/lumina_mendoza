@@ -4,7 +4,12 @@ import { createClient } from '@/lib/supabase/browser'
 import { formatMoneyArs } from '@/lib/format'
 import { storeCatalogFrameSubClass } from '@/lib/store-theme'
 import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react'
+import { StockSalesSoldProductsPanel } from '@/components/stock-sales-sold-products-panel'
 import type { InPersonSaleRow } from '@/components/stock-sales-history'
+import {
+  aggregateSoldProducts,
+  soldProductsFilterLabel,
+} from '@/lib/aggregate-sold-products'
 
 const WEEK_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const
 
@@ -91,7 +96,17 @@ export function StockSalesStats({
           quantity,
           unit_price,
           product_id,
-          products ( name )
+          variant_id,
+          size_label,
+          products (
+            name,
+            image_path,
+            image_gallery,
+            subcategories (
+              categories ( name )
+            )
+          ),
+          product_variants ( size_label )
         )
       `,
       )
@@ -143,6 +158,20 @@ export function StockSalesStats({
       return email === adminFilter.toLowerCase()
     })
   }, [sales, weekdayOn, allWeekdaysOn, adminFilter])
+
+  const soldGroups = useMemo(() => aggregateSoldProducts(filteredSales), [filteredSales])
+
+  const soldModalSubtitle = useMemo(() => {
+    const adminLabel = adminFilter
+      ? (adminOptions.find((o) => o.key.toLowerCase() === adminFilter.toLowerCase())?.label ?? adminFilter)
+      : null
+    return soldProductsFilterLabel({
+      adminLabel,
+      from,
+      to,
+      saleCount: filteredSales.length,
+    })
+  }, [adminFilter, adminOptions, from, to, filteredSales.length])
 
   const stats = useMemo(() => {
     let totalMoney = 0
@@ -367,7 +396,7 @@ export function StockSalesStats({
         data-stock-stats-panel
         open
         onToggle={panelToggle}
-        className="group mt-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/30 open:shadow-sm"
+        className="group mt-4 overflow-visible rounded-lg border border-zinc-800 bg-zinc-950/30 open:shadow-sm"
       >
         <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-zinc-800 bg-zinc-950/60 px-3 py-2.5 text-sm font-medium text-zinc-200">
           <span>Resumen numérico</span>
@@ -445,7 +474,7 @@ export function StockSalesStats({
                     className="flex justify-between gap-2 border-b border-zinc-800/60 py-1 last:border-0"
                   >
                     <span className="min-w-0 truncate text-zinc-300">{p.name}</span>
-                    <span className="shrink-0 text-zinc-500">
+                    <span className="shrink-0 text-white">
                       {p.units} u. · {formatMoneyArs(p.money)}
                     </span>
                   </li>
@@ -453,8 +482,15 @@ export function StockSalesStats({
               )}
             </ul>
           </div>
+
+          <StockSalesSoldProductsPanel
+            groups={soldGroups}
+            subtitle={soldModalSubtitle}
+            disabled={soldGroups.length === 0}
+          />
         </div>
       </details>
+
     </section>
   )
 }
