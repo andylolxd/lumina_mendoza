@@ -42,7 +42,15 @@ type SubsubFlat = Pick<SubsubcategoriaRow, 'id' | 'name' | 'sort_order'> & { sub
  */
 export async function fetchCategoriesWithNested(
   supabase: SupabaseClient,
+  options?: { storefrontOnly?: boolean },
 ): Promise<CategoryRow[]> {
+  let productsQuery = supabase.from('products').select(PRODUCT_SELECT).order('sort_order', {
+    ascending: true,
+  })
+  if (options?.storefrontOnly) {
+    productsQuery = productsQuery.eq('active', true)
+  }
+
   const [catRes, subRes, ssRes, prodRes, varRes] = await Promise.all([
     supabase.from('categories').select('id, name, sort_order').order('sort_order', { ascending: true }),
     supabase
@@ -55,7 +63,7 @@ export async function fetchCategoriesWithNested(
       .select('id, subcategory_id, name, sort_order')
       .order('subcategory_id', { ascending: true })
       .order('sort_order', { ascending: true }),
-    supabase.from('products').select(PRODUCT_SELECT).order('sort_order', { ascending: true }),
+    productsQuery,
     supabase
       .from('product_variants')
       .select('id, product_id, size_label, stock_quantity, active, sort_order')

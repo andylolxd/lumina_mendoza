@@ -64,14 +64,78 @@ function storeVariantDataKey(variants: ProductVariantRow[] | null | undefined) {
     .join('|')
 }
 
-const collapseAllBtnClass =
-  'shrink-0 rounded-lg border border-zinc-600 bg-zinc-800/80 px-3 py-2 text-sm font-medium text-zinc-200 transition hover:border-rose-600/50 hover:bg-zinc-700 hover:text-rose-100'
+const STORE_TOOLBAR_BG = '/images/fondobotones.jpeg'
 
-const INAUGURATION_PROMO_BG = '/images/oferta-inauguracion-bg.png'
+/** Borde blanco brilloso + sombra interior, como la referencia de la tienda. */
+const storeToolbarPanelSurfaceClass =
+  'overflow-hidden border border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),inset_0_-1px_0_rgba(0,0,0,0.1),0_2px_12px_rgba(0,0,0,0.38)] ring-1 ring-white/35'
 
-/** Misma base vertical que el botón colapsar (py-2); el texto va en una frase compacta. */
-const inaugurationPromoBannerClass =
-  'relative flex min-h-[2.75rem] min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-amber-400/50 bg-zinc-950/25 px-3 py-2 shadow-md ring-1 ring-amber-400/30'
+const storeToolbarPanelClass = `relative ${storeToolbarPanelSurfaceClass}`
+
+const storeToolbarBgStyle = {
+  backgroundImage: `url(${STORE_TOOLBAR_BG})`,
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+} as const
+
+const catalogToolbarBtnClass =
+  'inline-flex h-10 shrink-0 items-center gap-1 self-center rounded-xl border border-white/55 bg-transparent px-2.5 text-[9px] font-light uppercase tracking-[0.2em] text-amber-950/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(0,0,0,0.28)] ring-1 ring-white/25 transition hover:border-white/75 hover:bg-black/10 sm:h-[2.625rem] sm:text-[10px]'
+
+function StoreToolbarSheen() {
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/12 via-transparent to-black/12"
+      aria-hidden
+    />
+  )
+}
+
+/** Brillo extra en la insignia % 10%. */
+function StoreToolbarBadgeSheen() {
+  return (
+    <>
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/40 via-amber-50/25 to-transparent"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-amber-950/10 via-white/15 to-white/30"
+        aria-hidden
+      />
+    </>
+  )
+}
+
+/** Esquinas suaves, menos redondas que pill (como la referencia). */
+const storeToolbarBarRadiusClass = 'rounded-lg sm:rounded-[0.625rem]'
+
+const storeToolbarBadgeShineClass = 'brightness-[1.14] saturate-[1.1] contrast-[1.03]'
+
+/** Dos capas en la misma celda: barra abajo (z-1), círculo arriba a la izquierda (z-2). */
+const storeToolbarPromoRowClass =
+  'isolate grid min-w-0 flex-1 min-h-[3.63rem] grid-cols-1 grid-rows-1 overflow-visible sm:min-h-[4.054rem]'
+
+const storeToolbarPromoBarLayerClass = 'col-start-1 row-start-1 z-[1] self-center'
+
+const storeToolbarPromoBadgeLayerClass =
+  'col-start-1 row-start-1 z-[2] justify-self-start self-center -translate-x-2 sm:-translate-x-2.5'
+
+/** Barra horizontal: más baja que el círculo superpuesto. */
+const storeToolbarBarHeightClass = 'h-10 sm:h-[2.625rem]'
+
+/** Círculo 10%: más alto que la barra, encima a la izquierda. */
+const storeToolbarBadgeSizeClass = 'h-[3.63rem] w-[3.63rem] sm:h-[4.054rem] sm:w-[4.054rem]'
+
+const storeToolbarBadgePercentClass =
+  'relative z-10 text-[13.2px] font-medium leading-none text-amber-950/85 sm:text-[14.4px]'
+
+const storeToolbarBadgeValueClass = `${storeTitleFont.className} relative z-10 -mt-0.5 text-[1.21rem] font-semibold leading-none text-amber-950 sm:text-[1.375rem]`
+
+const storeToolbarPromoTextClass =
+  'relative z-10 w-full text-center text-[11px] font-normal uppercase leading-snug tracking-[0.2em] text-amber-950/90 sm:text-xs sm:tracking-[0.24em]'
+
+const storeToolbarNoteTextClass =
+  'relative z-10 text-[9px] font-normal uppercase tracking-[0.2em] text-amber-950/85 sm:text-[10px] sm:tracking-[0.24em]'
 
 /** Summary categoría: hero visual (lógica `<details>` intacta). Subcategorías siguen usando sus clases propias. */
 const storeCatalogSummaryCategoryClass =
@@ -236,54 +300,65 @@ export function Storefront({
                 </p>
               ) : (
                 <>
-                  <div className="space-y-2.5 sm:space-y-3">
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <div
-                        role="region"
-                        aria-label="Promoción por inauguración: 10% OFF, tiempo limitado"
-                        className={inaugurationPromoBannerClass}
-                        style={{
-                          backgroundImage: `url(${INAUGURATION_PROMO_BG})`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                        }}
-                      >
+                  <div className="space-y-2 sm:space-y-2.5">
+                    <div
+                      className="flex items-center gap-2 sm:gap-2.5"
+                      role="region"
+                      aria-label="Oferta en compras: 10% de descuento"
+                    >
+                      <div className={storeToolbarPromoRowClass}>
                         <div
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-amber-950/25"
+                          className={`${storeToolbarPanelClass} ${storeToolbarBarHeightClass} ${storeToolbarPromoBarLayerClass} ${storeToolbarBarRadiusClass} flex w-full min-w-0 items-center py-1.5 pl-[3.685rem] pr-3 sm:pl-[3.96rem] sm:pr-4`}
+                          style={storeToolbarBgStyle}
+                        >
+                          <StoreToolbarSheen />
+                          <p className={storeToolbarPromoTextClass}>Oferta en compras</p>
+                        </div>
+
+                        <div
+                          className={`relative ${storeToolbarPanelSurfaceClass} ${storeToolbarBadgeSizeClass} ${storeToolbarPromoBadgeLayerClass} ${storeToolbarBadgeShineClass} flex shrink-0 flex-col items-center justify-center rounded-full`}
+                          style={storeToolbarBgStyle}
                           aria-hidden
-                        />
-                        <div className="relative z-10 min-w-0 leading-snug">
-                          <p className="text-[11px] font-semibold sm:text-sm">
-                            <span className="font-extrabold tracking-tight text-amber-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                              🎉 10% OFF por inauguración
-                            </span>
-                            <span className="text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
-                              {' '}
-                              · tiempo limitado 🎉
-                            </span>
-                          </p>
+                        >
+                          <StoreToolbarBadgeSheen />
+                          <span className={storeToolbarBadgePercentClass}>%</span>
+                          <span className={storeToolbarBadgeValueClass}>10%</span>
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center">
-                        {showExpandAll ? (
-                          <button type="button" className={collapseAllBtnClass} onClick={handleExpandAll}>
-                            Abrir todo
-                          </button>
-                        ) : (
-                          <button type="button" className={collapseAllBtnClass} onClick={handleCollapseAll}>
-                            Contraer todo
-                          </button>
-                        )}
-                      </div>
+
+                      {showExpandAll ? (
+                        <button
+                          type="button"
+                          className={catalogToolbarBtnClass}
+                          onClick={handleExpandAll}
+                          aria-label="Abrir todas las categorías"
+                        >
+                          <AccordionChevron className="h-3.5 w-3.5 text-amber-950/80" />
+                          Abrir
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={catalogToolbarBtnClass}
+                          onClick={handleCollapseAll}
+                          aria-label="Contraer todas las categorías"
+                        >
+                          <AccordionChevron className="h-3.5 w-3.5 rotate-180 text-amber-950/80" />
+                          Contraer
+                        </button>
+                      )}
                     </div>
-                    <p
-                      className="mx-auto max-w-3xl rounded-xl border border-zinc-600/40 bg-gradient-to-b from-zinc-900/90 via-zinc-950/95 to-zinc-900/90 px-4 py-2.5 text-center text-[10px] font-medium leading-snug tracking-wide text-zinc-200/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_24px_rgba(0,0,0,0.35)] ring-1 ring-rose-500/15 backdrop-blur-sm sm:text-[11px] sm:tracking-[0.12em]"
+
+                    <div
+                      className={`${storeToolbarPanelClass} ${storeToolbarBarRadiusClass} mx-auto flex min-h-7 w-full items-center justify-center px-3 py-1 text-center sm:min-h-8`}
+                      style={storeToolbarBgStyle}
                       role="note"
                     >
-                      <span className="bg-gradient-to-r from-amber-100/95 via-zinc-50 to-amber-100/95 bg-clip-text font-semibold text-transparent">
-                        Todos los accesorios son acero quirúrgico 316L
+                      <StoreToolbarSheen />
+                      <span className={storeToolbarNoteTextClass}>
+                        Todos los accesorios son acero quirúrgico
                       </span>
-                    </p>
+                    </div>
                   </div>
                   <div className="space-y-5 sm:space-y-6">
                     {sortedCategories.map((cat) => (
@@ -422,6 +497,8 @@ function CategoryStoreDetails({
           <img
             src={heroUrl}
             alt=""
+            loading="lazy"
+            decoding="async"
             className={
               ellosCategory
                 ? 'pointer-events-none absolute left-0 right-0 top-[-2cm] h-[calc(100%+2cm)] w-full object-cover brightness-[1.07] contrast-[1.02]'
@@ -701,6 +778,8 @@ function StoreProductLine({
                 <img
                   src={thumbUrl}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition duration-200 group-hover/img:scale-105"
                 />
               ) : (

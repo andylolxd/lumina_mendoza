@@ -8,11 +8,13 @@ export default async function HomePage() {
   let isAdminSession = false
   try {
     const supabase = await createClient()
-    categories = await fetchCategoriesWithNested(supabase)
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (user?.email) {
+    const [{ data: sessionData }, catalog] = await Promise.all([
+      supabase.auth.getSession(),
+      fetchCategoriesWithNested(supabase, { storefrontOnly: true }),
+    ])
+    categories = catalog
+    const email = sessionData.session?.user?.email
+    if (email) {
       const { data: ok } = await supabase.rpc('current_user_is_admin')
       isAdminSession = ok === true
     }

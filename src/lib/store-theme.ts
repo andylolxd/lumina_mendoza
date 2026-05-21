@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react'
 
 export const STORE_HEADER_BG_SRC = '/images/store-header-bg.png'
+/** Fondo tienda (~60 KB). Si querés blur, difuminá esta imagen en origen y reemplazá el PNG (sin blur en CSS: más liviano al scroll). */
 export const STORE_INFINITE_BG_SRC = '/images/store-infinite-bg.png'
 
-/** Fondo único tienda: una imagen `cover` con render pixelado; un leve zoom en la capa acentúa un poco el mosaico. */
+/** Fondo único tienda: una imagen `cover` con render pixelado. */
 export const storeTiendaFullBackgroundStyle: CSSProperties = {
   backgroundImage: `url(${STORE_INFINITE_BG_SRC})`,
   backgroundRepeat: 'no-repeat',
@@ -12,9 +13,9 @@ export const storeTiendaFullBackgroundStyle: CSSProperties = {
   imageRendering: 'pixelated',
 }
 
-/** Capa fija + difuminado ligero (tienda y `/c/[id]`). */
+/** Capa fija (tienda y `/c/[id]`). Sin `filter: blur` en CSS para no penalizar GPU en móviles. */
 export const storeTiendaBackgroundLayerClassName =
-  'pointer-events-none fixed inset-0 z-0 min-h-[100dvh] origin-center scale-[1.05] blur-[2px]'
+  'pointer-events-none fixed inset-0 z-0 min-h-[100dvh]'
 
 /** Capa de fondo pixelada (misma que la tienda). */
 export const storeInfiniteBgLayerStyle: CSSProperties = {
