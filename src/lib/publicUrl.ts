@@ -1,15 +1,20 @@
 const PRODUCT_IMAGES_BUCKET = 'product-images'
 
-type TransformPreset = { width: number; quality: number }
+type TransformPreset = {
+  width: number
+  height?: number
+  quality: number
+  resize: 'cover' | 'contain'
+}
 
-/** Miniatura en listas (96–192 px en pantalla). */
-const THUMB: TransformPreset = { width: 192, quality: 75 }
-/** Tarjeta de producto / carrito / admin en miniatura. */
-const CARD: TransformPreset = { width: 400, quality: 75 }
+/** Miniatura en listas (cuadrado; se ve el producto entero, sin recorte tipo zoom). */
+const THUMB: TransformPreset = { width: 192, height: 192, quality: 78, resize: 'contain' }
+/** Tarjeta de producto / carrito / stock / admin en miniatura. */
+const CARD: TransformPreset = { width: 400, height: 400, quality: 78, resize: 'contain' }
 /** Banner de categoría en acordeón. */
-const HERO: TransformPreset = { width: 800, quality: 78 }
+const HERO: TransformPreset = { width: 800, quality: 78, resize: 'cover' }
 /** Vista ampliada en lightbox (descarga sigue usando el original). */
-const LIGHTBOX: TransformPreset = { width: 1200, quality: 82 }
+const LIGHTBOX: TransformPreset = { width: 1200, height: 1200, quality: 85, resize: 'contain' }
 
 export type ProductImageUrlSize = 'thumb' | 'card' | 'hero' | 'lightbox' | 'full'
 
@@ -45,12 +50,14 @@ export function getProductImageUrl(
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (!base) return null
 
-  const { width, quality } = transformPreset(size)
+  const { width, height, quality, resize } = transformPreset(size)
   const params = new URLSearchParams({
     width: String(width),
     quality: String(quality),
     format: 'webp',
+    resize,
   })
+  if (height != null) params.set('height', String(height))
   return `${base}/storage/v1/render/image/public/${PRODUCT_IMAGES_BUCKET}/${encodeURI(imagePath)}?${params}`
 }
 

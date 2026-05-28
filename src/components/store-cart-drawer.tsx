@@ -142,7 +142,7 @@ export function StoreCartDrawer({ open, onClose, title = 'Tu carrito' }: StoreCa
                               <img
                                 src={thumb}
                                 alt=""
-                                className="h-16 w-16 shrink-0 rounded-lg border border-zinc-700/80 object-cover"
+                                className="h-16 w-16 shrink-0 rounded-lg border border-zinc-700/80 object-contain bg-zinc-900"
                               />
                             ) : (
                               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-[9px] text-zinc-600">

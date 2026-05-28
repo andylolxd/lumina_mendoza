@@ -108,8 +108,8 @@ export function ProductImageLightbox({
       : 'h-full w-full origin-center object-contain transition-opacity duration-300 scale-[1.5] md:scale-100'
 
   const thumbImageClass = focusLower
-    ? 'h-full w-full object-cover object-[center_calc(50%-1cm)]'
-    : 'h-full w-full object-cover'
+    ? 'h-full w-full object-contain object-[center_calc(50%-1cm)]'
+    : 'h-full w-full object-contain'
 
   const overlayZ = portalToBody ? 'z-[200]' : 'z-[80]'
   const dialogClass = portalToBody

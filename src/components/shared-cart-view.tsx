@@ -251,7 +251,7 @@ export function SharedCartView({
                     aria-label={`Ver fotos de ${it.name}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={thumb} alt="" className="h-full w-full object-cover" />
+                    <img src={thumb} alt="" className="h-full w-full object-contain" />
                     {paths.length > 1 ? (
                       <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
                         +{paths.length - 1}

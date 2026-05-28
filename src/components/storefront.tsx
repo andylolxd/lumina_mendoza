@@ -704,7 +704,7 @@ function StoreProductLine({
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition duration-200 group-hover/img:scale-105"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-500">foto</div>

@@ -2049,7 +2049,7 @@ function ProductCatalogRow({
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="h-14 w-14 rounded border border-rose-800/50 object-cover"
+                        className="h-14 w-14 rounded border border-rose-800/50 object-contain bg-zinc-900"
                       />
                     ) : (
                       <div className="flex h-14 w-14 items-center justify-center rounded border border-dashed border-zinc-700 text-[9px] text-zinc-600">
@@ -2073,7 +2073,7 @@ function ProductCatalogRow({
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="h-14 w-14 rounded border border-amber-700/60 object-cover"
+                        className="h-14 w-14 rounded border border-amber-700/60 object-contain bg-zinc-900"
                       />
                     </div>
                   ))}
@@ -2097,7 +2097,7 @@ function ProductCatalogRow({
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-14 w-14 rounded border border-zinc-700 object-cover"
+                          className="h-14 w-14 rounded border border-zinc-700 object-contain bg-zinc-900"
                         />
                       </div>
                     )

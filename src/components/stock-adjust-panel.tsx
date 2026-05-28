@@ -262,7 +262,7 @@ function StockAdjustCard({
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-[9px] text-zinc-600">
