@@ -238,6 +238,12 @@ export function StockSalesStats({
     setTo(toInputDate(endOfLocalDay(t)))
   }
 
+  function setPresetToday() {
+    const t = new Date()
+    setFrom(toInputDate(startOfLocalDay(t)))
+    setTo(toInputDate(endOfLocalDay(t)))
+  }
+
   function toggleWeekday(i: number) {
     setWeekdayOn((prev) => {
       const next = [...prev]
@@ -310,6 +316,12 @@ export function StockSalesStats({
 
       <div className="mt-3 flex flex-wrap gap-2">
         <span className="w-full text-[10px] font-medium uppercase text-white">Rango rápido</span>
+        <button type="button" onClick={setPresetToday} className={presetRangeBtnClass}>
+          Hoy
+        </button>
+        <button type="button" onClick={() => setPresetDays(3)} className={presetRangeBtnClass}>
+          Últimos 3 días
+        </button>
         {[7, 14, 30, 90].map((n) => (
           <button
             key={n}

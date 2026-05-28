@@ -20,6 +20,7 @@ function SoldProductsList({ groups }: { groups: SoldProductGroup[] }) {
         payload={lightbox}
         onClose={() => setLightbox(null)}
         portalToBody
+        allowDownload
       />
       <ul className="grid list-none gap-4 sm:grid-cols-2">
         {groups.map((g) => {

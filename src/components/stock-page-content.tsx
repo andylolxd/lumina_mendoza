@@ -3,6 +3,7 @@
 import { StockAdjustPanel } from '@/components/stock-adjust-panel'
 import { StockMozo } from '@/components/stock-mozo'
 import { StockSalesHistory } from '@/components/stock-sales-history'
+import { StockLowDemandPanel } from '@/components/stock-low-demand-panel'
 import { StockSalesStats } from '@/components/stock-sales-stats'
 import type { CategoryRow } from '@/types/catalog'
 import { useRef, useState } from 'react'
@@ -15,7 +16,7 @@ const tabBtnBase =
 const tabActive = 'border-zinc-500 bg-zinc-950 text-zinc-500'
 const tabInactive = 'border-zinc-600 bg-zinc-900/75 text-white hover:border-zinc-500 hover:bg-zinc-800'
 
-type TabId = 'venta' | 'stock' | 'historial' | 'stats'
+type TabId = 'venta' | 'stock' | 'historial' | 'stats' | 'lowdemand'
 
 export function StockPageContent({ categories }: { categories: CategoryRow[] }) {
   const [tab, setTab] = useState<TabId>('venta')
@@ -52,7 +53,7 @@ export function StockPageContent({ categories }: { categories: CategoryRow[] }) 
     if (!bulkLockRef.current) setShowExpandAll(false)
   }
 
-  const showTreeTools = tab === 'venta' || tab === 'stock'
+  const showTreeTools = tab === 'venta' || tab === 'stock' || tab === 'lowdemand'
 
   return (
     <div className="space-y-6">
@@ -107,6 +108,13 @@ export function StockPageContent({ categories }: { categories: CategoryRow[] }) 
         >
           Estadísticas
         </button>
+        <button
+          type="button"
+          className={`${tabBtnBase} ${tab === 'lowdemand' ? tabActive : tabInactive}`}
+          onClick={() => setTab('lowdemand')}
+        >
+          Baja demanda
+        </button>
       </div>
 
       {tab === 'venta' ? (
@@ -140,6 +148,16 @@ export function StockPageContent({ categories }: { categories: CategoryRow[] }) 
 
       {tab === 'stats' ? (
         <StockSalesStats
+          collapseTick={collapseTick}
+          expandTick={expandTick}
+          bulkLockRef={bulkLockRef}
+          onUserOpenedPanel={handleUserOpenedPanel}
+        />
+      ) : null}
+
+      {tab === 'lowdemand' ? (
+        <StockLowDemandPanel
+          categories={categories}
           collapseTick={collapseTick}
           expandTick={expandTick}
           bulkLockRef={bulkLockRef}

@@ -1,5 +1,6 @@
 'use client'
 
+import { downloadProductImage } from '@/lib/download-product-image'
 import { formatMoneyArs } from '@/lib/format'
 import { getPublicUrlFromPath } from '@/lib/publicUrl'
 import { useCallback, useEffect, useState } from 'react'
@@ -29,16 +30,19 @@ export function ProductImageLightbox({
   open,
   payload,
   onClose,
-  /** Solo Estadísticas: monta en body para no recortarse en paneles con overflow. */
+  /** Monta en body: imagen completa (object-contain) y sin recorte por overflow del layout. */
   portalToBody = false,
+  allowDownload = false,
 }: {
   open: boolean
   payload: ProductLightboxPayload | null
   onClose: () => void
   portalToBody?: boolean
+  allowDownload?: boolean
 }) {
   const [index, setIndex] = useState(0)
   const [mounted, setMounted] = useState(false)
+  const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -135,6 +139,24 @@ export function ProductImageLightbox({
         >
           ✕
         </button>
+
+        {allowDownload ? (
+          <button
+            type="button"
+            disabled={downloading}
+            className="absolute left-1.5 top-1.5 z-10 rounded-full border border-zinc-600 bg-zinc-900/95 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:text-white disabled:opacity-60 sm:left-2 sm:top-2 sm:text-sm"
+            onClick={() => {
+              setDownloading(true)
+              void downloadProductImage(
+                src,
+                `${payload.name}-foto-${index + 1}`,
+              ).finally(() => setDownloading(false))
+            }}
+            aria-label="Descargar imagen"
+          >
+            {downloading ? '…' : 'Descargar'}
+          </button>
+        ) : null}
 
         <div className="shrink-0 border-b border-zinc-800 bg-zinc-900">
           <div className="relative mx-auto w-full px-2 pt-9 pb-1 sm:px-3 sm:pt-10">

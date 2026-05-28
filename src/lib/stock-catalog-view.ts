@@ -22,6 +22,35 @@ export type CategoryView = Omit<CategoryRow, 'subcategories'> & {
 }
 
 /** Árbol completo para edición de stock (activos e inactivos). */
+/** Árbol como la tienda pública: solo productos activos, sin ramas vacías. */
+export function sortCatalogStorefrontActive(categories: CategoryRow[]): CategoryView[] {
+  return sortByOrder(categories)
+    .map((c) => ({
+      ...c,
+      subcategories: sortByOrder(c.subcategories ?? [])
+        .map((s) => ({
+          ...s,
+          products: sortByOrder((s.products ?? []).filter((p) => p.active)),
+          subsubcategorias: sortByOrder(s.subsubcategorias ?? [])
+            .map((ss) => ({
+              ...ss,
+              products: sortByOrder((ss.products ?? []).filter((p) => p.active)),
+            }))
+            .filter((ss) => ss.products.length > 0),
+        }))
+        .filter((s) => s.products.length > 0 || (s.subsubcategorias?.length ?? 0) > 0),
+    }))
+    .filter((c) => c.subcategories.length > 0)
+}
+
+/** Productos activos que nunca figuraron en una venta en persona. */
+export function filterNeverSoldCatalog(
+  categories: CategoryView[],
+  soldProductIds: Set<string>,
+): CategoryView[] {
+  return filterCatalogByStock(categories, (p) => !soldProductIds.has(p.id))
+}
+
 export function sortCatalogStockAdminView(categories: CategoryRow[]): CategoryView[] {
   return sortByOrder(categories)
     .map((c) => ({

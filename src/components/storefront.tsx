@@ -892,6 +892,7 @@ function ProductStoreGrid({
         open={lightbox != null}
         payload={lightbox}
         onClose={() => setLightbox(null)}
+        portalToBody
       />
       <ul className="grid gap-4 sm:grid-cols-2">
         {products.map((p) => {
