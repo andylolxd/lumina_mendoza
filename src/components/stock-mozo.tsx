@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/browser'
 import { formatCatalogPath } from '@/lib/catalog-tree'
 import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
 import { collectProductImagePaths } from '@/lib/product-images'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { getProductImageUrl } from '@/lib/publicUrl'
 import { ProductImageLightbox, type ProductLightboxPayload } from '@/components/product-image-lightbox'
 import {
   storeCatalogFrameCategoryClass,
@@ -12,7 +12,8 @@ import {
   storeCatalogFrameSubsubClass,
 } from '@/lib/store-theme'
 import type { CategoryRow, ProductRow, SubcategoryRow, SubsubcategoriaRow } from '@/types/catalog'
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { LazyDetailsBranch } from '@/components/lazy-details-branch'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 /** En venta en persona no recortar controles (+/−) dentro de acordeones anidados en móvil. */
 const stockMozoFrameSubClass = storeCatalogFrameSubClass.replace(
@@ -197,7 +198,7 @@ function StockProductLine({
   const selectedVariant = variantId ? variants.find((v) => v.id === variantId) : null
   const mozo = toMozoProduct(product, pathSegments)
   const paths = collectProductImagePaths(product)
-  const thumbUrl = paths[0] ? getPublicUrlFromPath(paths[0]) : null
+  const thumbUrl = paths[0] ? getProductImageUrl(paths[0], 'card') : null
   const maxStock = selectedVariant?.stock_quantity ?? product.stock_quantity
   const unitPrice = mozo.price
   const canZoom = paths.length > 0 && onOpenPhotos
@@ -223,7 +224,13 @@ function StockProductLine({
             >
               {thumbUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumbUrl} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={thumbUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-500">
                   foto
@@ -343,15 +350,9 @@ function StockProductGrid({
 export function StockMozo({
   categories,
   collapseTick = 0,
-  expandTick = 0,
-  bulkLockRef,
-  onUserOpenedPanel,
 }: {
   categories: CategoryRow[]
   collapseTick?: number
-  expandTick?: number
-  bulkLockRef?: MutableRefObject<boolean>
-  onUserOpenedPanel?: () => void
 }) {
   const [q, setQ] = useState('')
   const [basket, setBasket] = useState<Record<string, BasketLine>>({})
@@ -412,20 +413,6 @@ export function StockMozo({
       el.removeAttribute('open')
     })
   }, [collapseTick])
-
-  useEffect(() => {
-    if (expandTick === 0) return
-    if (catalogRef.current) catalogRef.current.open = true
-    if (ticketRef.current) ticketRef.current.open = true
-    treeRootRef.current?.querySelectorAll('details[data-stock-branch]').forEach((el) => {
-      ;(el as HTMLDetailsElement).open = true
-    })
-  }, [expandTick])
-
-  function panelToggle(e: React.SyntheticEvent<HTMLDetailsElement>) {
-    if (!onUserOpenedPanel || !bulkLockRef) return
-    if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedPanel()
-  }
 
   function setQty(lineKey: string, qty: number) {
     setBasket((prev) => {
@@ -495,7 +482,6 @@ export function StockMozo({
       <details
         ref={catalogRef}
         open
-        onToggle={panelToggle}
         className={`group mt-3 ${storeCatalogFrameSubClass}`}
       >
         <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-zinc-800 bg-zinc-950/60 px-3 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-900/80">
@@ -540,7 +526,11 @@ export function StockMozo({
                     0,
                   )
                   return (
-                    <details key={cat.id} data-stock-branch className={storeCatalogFrameCategoryClass}>
+                    <LazyDetailsBranch
+                      key={cat.id}
+                      dataStockBranch
+                      className={storeCatalogFrameCategoryClass}
+                      summary={
                       <summary className={summaryCategory}>
                         <span className="min-w-0 text-left">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-300/90">
@@ -562,11 +552,18 @@ export function StockMozo({
                           {chevron()}
                         </span>
                       </summary>
+                      }
+                    >
                       <div className="space-y-2 border-t border-rose-900/20 bg-zinc-950/30 px-2 py-3">
                         {cat.subcategories.map((sub) => {
                           const nSub = countProductsInSub(sub)
                           return (
-                            <details key={sub.id} data-stock-branch className={stockMozoFrameSubClass}>
+                            <LazyDetailsBranch
+                              key={sub.id}
+                              dataStockBranch
+                              className={stockMozoFrameSubClass}
+                              hasContent={sub.products.length > 0 || (sub.subsubcategorias ?? []).length > 0}
+                              summary={
                               <summary className={summarySub}>
                                 <span className="min-w-0 text-left">
                                   <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
@@ -588,6 +585,8 @@ export function StockMozo({
                                   {chevron()}
                                 </span>
                               </summary>
+                              }
+                            >
                               <div className="space-y-4 border-t border-zinc-800/50 bg-zinc-950/40 px-2 py-3 sm:px-3">
                                 {sub.products.length > 0 ? (
                                   <StockProductGrid
@@ -609,11 +608,12 @@ export function StockMozo({
                                     {(sub.subsubcategorias ?? []).map((ss) => {
                                       const nSs = ss.products.length
                                       return (
-                                        <details
+                                        <LazyDetailsBranch
                                           key={ss.id}
-                                          data-stock-branch
+                                          dataStockBranch
                                           className={stockMozoFrameSubsubClass}
-                                        >
+                                          hasContent={ss.products.length > 0}
+                                          summary={
                                           <summary className={summarySubsub}>
                                             <span className="min-w-0 text-left">
                                               <span className="text-[9px] font-semibold uppercase tracking-wide text-rose-400/85">
@@ -635,6 +635,8 @@ export function StockMozo({
                                               {chevron()}
                                             </span>
                                           </summary>
+                                          }
+                                        >
                                           <div className="overflow-visible border-t border-rose-900/20 bg-zinc-950/25 px-2 py-3 pb-5 sm:px-3">
                                             {ss.products.length > 0 ? (
                                               <StockProductGrid
@@ -650,17 +652,17 @@ export function StockMozo({
                                               />
                                             ) : null}
                                           </div>
-                                        </details>
+                                        </LazyDetailsBranch>
                                       )
                                     })}
                                   </div>
                                 ) : null}
                               </div>
-                            </details>
+                            </LazyDetailsBranch>
                           )
                         })}
                       </div>
-                    </details>
+                    </LazyDetailsBranch>
                   )
                 })}
               </div>
@@ -671,7 +673,6 @@ export function StockMozo({
       <details
         ref={ticketRef}
         open
-        onToggle={panelToggle}
         className={`group mt-4 ${storeCatalogFrameSubClass}`}
       >
         <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-amber-900/40 bg-amber-950/40 px-3 py-2.5 text-sm font-medium text-amber-100 transition hover:bg-amber-950/55">

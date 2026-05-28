@@ -8,7 +8,7 @@ import {
 import { createClient } from '@/lib/supabase/browser'
 import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
 import { collectProductImagePaths } from '@/lib/product-images'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { getProductImageUrl } from '@/lib/publicUrl'
 import {
   countProductsInCategoryView,
   countProductsInSub,
@@ -23,7 +23,8 @@ import {
   storeCatalogFrameSubsubClass,
 } from '@/lib/store-theme'
 import type { CategoryRow, ProductRow } from '@/types/catalog'
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { LazyDetailsBranch } from '@/components/lazy-details-branch'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const chevron = () => (
   <svg
@@ -59,7 +60,7 @@ function LowDemandProductCard({
   onOpenPhotos: () => void
 }) {
   const paths = collectProductImagePaths(product)
-  const thumbUrl = paths[0] ? getPublicUrlFromPath(paths[0]) : null
+  const thumbUrl = paths[0] ? getProductImageUrl(paths[0], 'card') : null
   const variants = (product.variants ?? []).filter((v) => v.active !== false)
 
   return (
@@ -73,7 +74,13 @@ function LowDemandProductCard({
             aria-label={`Ver fotos de ${product.name}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbUrl} alt="" className="h-full w-full object-cover" />
+            <img
+              src={thumbUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
             {paths.length > 1 ? (
               <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
                 +{paths.length - 1}
@@ -131,15 +138,9 @@ function LowDemandProductGrid({
 export function StockLowDemandPanel({
   categories,
   collapseTick = 0,
-  expandTick = 0,
-  bulkLockRef,
-  onUserOpenedPanel,
 }: {
   categories: CategoryRow[]
   collapseTick?: number
-  expandTick?: number
-  bulkLockRef?: MutableRefObject<boolean>
-  onUserOpenedPanel?: () => void
 }) {
   const [soldIds, setSoldIds] = useState<Set<string> | null>(null)
   const [loadErr, setLoadErr] = useState('')
@@ -190,18 +191,6 @@ export function StockLowDemandPanel({
     })
   }, [collapseTick])
 
-  useEffect(() => {
-    if (expandTick === 0) return
-    treeRootRef.current?.querySelectorAll('details[data-stock-branch]').forEach((el) => {
-      ;(el as HTMLDetailsElement).open = true
-    })
-  }, [expandTick])
-
-  function panelToggle(e: React.SyntheticEvent<HTMLDetailsElement>) {
-    if (!onUserOpenedPanel || !bulkLockRef) return
-    if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedPanel()
-  }
-
   const openPhotos = useCallback((product: ProductRow, categoryName: string) => {
     const paths = collectProductImagePaths(product)
     if (paths.length === 0) return
@@ -246,7 +235,6 @@ export function StockLowDemandPanel({
           <details
             data-stock-low-demand-panel
             open
-            onToggle={panelToggle}
             className="group mt-4 overflow-visible rounded-lg border border-zinc-800 bg-zinc-950/30 open:shadow-sm"
           >
             <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-zinc-800 bg-zinc-950/60 px-3 py-2.5 text-sm font-medium text-zinc-200">
@@ -307,7 +295,10 @@ function CategoryBranch({
   const catProductCount = cat.subcategories.reduce((n, s) => n + countProductsInSub(s), 0)
 
   return (
-    <details data-stock-branch className={storeCatalogFrameCategoryClass}>
+    <LazyDetailsBranch
+      dataStockBranch
+      className={storeCatalogFrameCategoryClass}
+      summary={
       <summary className={summaryCategory}>
         <span className="min-w-0 text-left">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-300/90">
@@ -326,15 +317,18 @@ function CategoryBranch({
           {chevron()}
         </span>
       </summary>
+      }
+    >
       <div className="space-y-2 border-t border-rose-900/20 bg-zinc-950/30 px-2 py-3">
         {cat.subcategories.map((sub) => {
           const nSub = countProductsInSub(sub)
           return (
-            <details
+            <LazyDetailsBranch
               key={sub.id}
-              data-stock-branch
+              dataStockBranch
               className={storeCatalogFrameSubClass.replace('overflow-hidden', 'overflow-visible')}
-            >
+              hasContent={sub.products.length > 0 || (sub.subsubcategorias ?? []).length > 0}
+              summary={
               <summary className={summarySub}>
                 <span className="min-w-0 text-left">
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
@@ -353,6 +347,8 @@ function CategoryBranch({
                   {chevron()}
                 </span>
               </summary>
+              }
+            >
               <div className="space-y-4 border-t border-zinc-800/50 bg-zinc-950/40 px-2 py-3 sm:px-3">
                 {sub.products.length > 0 ? (
                   <LowDemandProductGrid
@@ -361,14 +357,15 @@ function CategoryBranch({
                   />
                 ) : null}
                 {(sub.subsubcategorias ?? []).map((ss) => (
-                  <details
+                  <LazyDetailsBranch
                     key={ss.id}
-                    data-stock-branch
+                    dataStockBranch
                     className={storeCatalogFrameSubsubClass.replace(
                       'overflow-hidden',
                       'overflow-visible',
                     )}
-                  >
+                    hasContent={ss.products.length > 0}
+                    summary={
                     <summary className={summarySubsub}>
                       <span className="min-w-0 text-left">
                         <span className="text-[9px] font-semibold uppercase tracking-wide text-rose-400/85">
@@ -385,19 +382,21 @@ function CategoryBranch({
                         {chevron()}
                       </span>
                     </summary>
+                    }
+                  >
                     <div className="overflow-visible border-t border-rose-900/20 bg-zinc-950/25 px-2 py-3 pb-5 sm:px-3">
                       <LowDemandProductGrid
                         products={ss.products}
                         onOpenPhotos={(p) => onOpenPhotos(p, cat.name)}
                       />
                     </div>
-                  </details>
+                  </LazyDetailsBranch>
                 ))}
               </div>
-            </details>
+            </LazyDetailsBranch>
           )
         })}
       </div>
-    </details>
+    </LazyDetailsBranch>
   )
 }

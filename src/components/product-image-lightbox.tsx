@@ -2,7 +2,7 @@
 
 import { downloadProductImage } from '@/lib/download-product-image'
 import { formatMoneyArs } from '@/lib/format'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { getProductImageUrl, getPublicUrlFromPath } from '@/lib/publicUrl'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -50,6 +50,9 @@ export function ProductImageLightbox({
 
   const paths = payload?.imagePaths ?? []
   const urls = paths
+    .map((p) => getProductImageUrl(p, 'lightbox'))
+    .filter((u): u is string => typeof u === 'string' && u.length > 0)
+  const downloadUrls = paths
     .map((p) => getPublicUrlFromPath(p))
     .filter((u): u is string => typeof u === 'string' && u.length > 0)
 
@@ -148,7 +151,7 @@ export function ProductImageLightbox({
             onClick={() => {
               setDownloading(true)
               void downloadProductImage(
-                src,
+                downloadUrls[index] ?? downloadUrls[0] ?? src,
                 `${payload.name}-foto-${index + 1}`,
               ).finally(() => setDownloading(false))
             }}
@@ -192,9 +195,11 @@ export function ProductImageLightbox({
               role="tablist"
               aria-label="Miniaturas del producto"
             >
-              {urls.map((thumb, i) => (
+              {urls.map((_, i) => {
+                const thumb = getProductImageUrl(paths[i] ?? '', 'thumb') ?? urls[i]
+                return (
                 <button
-                  key={`${thumb}-${i}`}
+                  key={`${paths[i] ?? i}-${i}`}
                   type="button"
                   role="tab"
                   aria-selected={i === index}
@@ -209,7 +214,7 @@ export function ProductImageLightbox({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={thumb} alt="" className={thumbImageClass} />
                 </button>
-              ))}
+              )})}
             </div>
           ) : null}
         </div>

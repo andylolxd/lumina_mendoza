@@ -40,14 +40,8 @@ type AdminOption = { key: string; label: string }
 
 export function StockSalesStats({
   collapseTick = 0,
-  expandTick = 0,
-  bulkLockRef,
-  onUserOpenedPanel,
 }: {
   collapseTick?: number
-  expandTick?: number
-  bulkLockRef?: MutableRefObject<boolean>
-  onUserOpenedPanel?: () => void
 }) {
   const end = new Date()
   const start = new Date()
@@ -135,17 +129,6 @@ export function StockSalesStats({
     if (collapseTick === 0) return
     document.querySelector<HTMLDetailsElement>('[data-stock-stats-panel]')?.removeAttribute('open')
   }, [collapseTick])
-
-  useEffect(() => {
-    if (expandTick === 0) return
-    const el = document.querySelector<HTMLDetailsElement>('[data-stock-stats-panel]')
-    if (el) el.open = true
-  }, [expandTick])
-
-  function panelToggle(e: React.SyntheticEvent<HTMLDetailsElement>) {
-    if (!onUserOpenedPanel || !bulkLockRef) return
-    if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedPanel()
-  }
 
   const allWeekdaysOn = weekdayOn.every(Boolean)
 
@@ -407,7 +390,6 @@ export function StockSalesStats({
       <details
         data-stock-stats-panel
         open
-        onToggle={panelToggle}
         className="group mt-4 overflow-visible rounded-lg border border-zinc-800 bg-zinc-950/30 open:shadow-sm"
       >
         <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-zinc-800 bg-zinc-950/60 px-3 py-2.5 text-sm font-medium text-zinc-200">

@@ -50,14 +50,8 @@ function endOfLocalDay(d: Date): Date {
 
 export function StockSalesHistory({
   collapseTick = 0,
-  expandTick = 0,
-  bulkLockRef,
-  onUserOpenedPanel,
 }: {
   collapseTick?: number
-  expandTick?: number
-  bulkLockRef?: MutableRefObject<boolean>
-  onUserOpenedPanel?: () => void
 }) {
   const router = useRouter()
 
@@ -122,17 +116,6 @@ export function StockSalesHistory({
     const el = document.querySelector<HTMLDetailsElement>('[data-stock-history-panel]')
     el?.removeAttribute('open')
   }, [collapseTick])
-
-  useEffect(() => {
-    if (expandTick === 0) return
-    const el = document.querySelector<HTMLDetailsElement>('[data-stock-history-panel]')
-    if (el) el.open = true
-  }, [expandTick])
-
-  function panelToggle(e: React.SyntheticEvent<HTMLDetailsElement>) {
-    if (!onUserOpenedPanel || !bulkLockRef) return
-    if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedPanel()
-  }
 
   function applySearchDay() {
     const s = searchDay.trim()
@@ -233,7 +216,6 @@ export function StockSalesHistory({
       <details
         data-stock-history-panel
         open
-        onToggle={panelToggle}
         className="group mt-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/30 open:shadow-sm"
       >
         <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-zinc-800 bg-zinc-950/60 px-3 py-2.5 text-sm font-medium text-zinc-200">

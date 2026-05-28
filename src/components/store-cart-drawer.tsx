@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useCart, type CartLine } from '@/context/cart-context'
 import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
-import { appBaseUrl, getPublicUrlFromPath } from '@/lib/publicUrl'
+import { appBaseUrl, getProductImageUrl } from '@/lib/publicUrl'
 import { buildStoreWhatsAppUrl } from '@/lib/store-public-links'
 import { formatWhatsAppDetailFromStoreLines } from '@/lib/whatsapp-cart-detail'
 import type { SharedCartItem } from '@/app/api/carts/route'
@@ -130,7 +130,7 @@ export function StoreCartDrawer({ open, onClose, title = 'Tu carrito' }: StoreCa
                   </h3>
                   <ul className="space-y-4">
                     {group.lines.map((l) => {
-                      const thumb = l.imagePath ? getPublicUrlFromPath(l.imagePath) : null
+                      const thumb = l.imagePath ? getProductImageUrl(l.imagePath, 'card') : null
                       return (
                         <li
                           key={`${l.productId}-${l.variantId ?? 'base'}`}

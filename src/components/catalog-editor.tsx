@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/browser'
 import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
 import { computeStoreCatalogTotals } from '@/lib/store-catalog-totals'
 import { normalizeGallery } from '@/lib/product-images'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { compressProductImageFile } from '@/lib/compress-product-image'
+import { getProductImageUrl } from '@/lib/publicUrl'
 import {
   storeCatalogFrameCategoryClass,
   storeCatalogFrameSubClass,
@@ -441,13 +442,13 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
   const [catName, setCatName] = useState('')
   const [busy, setBusy] = useState(false)
   const [collapseAllTick, setCollapseAllTick] = useState(0)
-  const [expandAllTick, setExpandAllTick] = useState(0)
-  const [showExpandAll, setShowExpandAll] = useState(true)
+  const [compactProductSummary, setCompactProductSummary] = useState(true)
   const bulkLockRef = useRef(false)
 
-  const runBulkLocked = (fn: () => void) => {
+  const handleCollapseAll = () => {
     bulkLockRef.current = true
-    fn()
+    setCollapseAllTick((n) => n + 1)
+    setCompactProductSummary(true)
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         bulkLockRef.current = false
@@ -455,22 +456,8 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
     })
   }
 
-  const handleCollapseAll = () => {
-    runBulkLocked(() => {
-      setCollapseAllTick((n) => n + 1)
-      setShowExpandAll(true)
-    })
-  }
-
-  const handleExpandAll = () => {
-    runBulkLocked(() => {
-      setExpandAllTick((n) => n + 1)
-      setShowExpandAll(false)
-    })
-  }
-
   const onUserExpandedSection = () => {
-    if (!bulkLockRef.current) setShowExpandAll(false)
+    if (!bulkLockRef.current) setCompactProductSummary(false)
   }
 
   async function refresh() {
@@ -856,10 +843,12 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
     const skipBusy = opts?.skipBusy ?? false
     const skipRefresh = opts?.skipRefresh ?? false
     if (!skipBusy) setBusy(true)
-    const safe = file.name.replace(/[^a-zA-Z0-9.-]/g, '_')
+    const prepared = await compressProductImageFile(file)
+    const safe = prepared.name.replace(/[^a-zA-Z0-9.-]/g, '_')
     const path = `${productId}/${Date.now()}-${safe}`
-    const { error: upErr } = await sb.storage.from('product-images').upload(path, file, {
+    const { error: upErr } = await sb.storage.from('product-images').upload(path, prepared, {
       upsert: true,
+      contentType: prepared.type,
     })
     if (upErr) {
       alert(upErr.message)
@@ -876,10 +865,12 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
     const skipBusy = opts?.skipBusy ?? false
     const skipRefresh = opts?.skipRefresh ?? false
     if (!skipBusy) setBusy(true)
-    const safe = file.name.replace(/[^a-zA-Z0-9.-]/g, '_')
+    const prepared = await compressProductImageFile(file)
+    const safe = prepared.name.replace(/[^a-zA-Z0-9.-]/g, '_')
     const path = `${productId}/${Date.now()}-g-${safe}`
-    const { error: upErr } = await sb.storage.from('product-images').upload(path, file, {
+    const { error: upErr } = await sb.storage.from('product-images').upload(path, prepared, {
       upsert: true,
+      contentType: prepared.type,
     })
     if (upErr) {
       alert(upErr.message)
@@ -1102,15 +1093,9 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
 
       {data.length > 0 ? (
         <div className="flex justify-end">
-          {showExpandAll ? (
-            <button type="button" className={collapseAllBtnClass} onClick={handleExpandAll}>
-              Abrir todo
-            </button>
-          ) : (
-            <button type="button" className={collapseAllBtnClass} onClick={handleCollapseAll}>
-              Contraer todo
-            </button>
-          )}
+          <button type="button" className={collapseAllBtnClass} onClick={handleCollapseAll}>
+            Contraer todo
+          </button>
         </div>
       ) : null}
 
@@ -1120,8 +1105,7 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
           cat={cat}
           busy={busy}
           collapseAllTick={collapseAllTick}
-          expandAllTick={expandAllTick}
-          showProductStockLabels={!showExpandAll}
+          showProductStockLabels={compactProductSummary}
           bulkLockRef={bulkLockRef}
           onUserExpandedSection={onUserExpandedSection}
           onRequestDeleteCategory={() => {
@@ -1157,7 +1141,6 @@ function CategorySection({
   cat,
   busy,
   collapseAllTick,
-  expandAllTick,
   showProductStockLabels,
   bulkLockRef,
   onUserExpandedSection,
@@ -1180,7 +1163,6 @@ function CategorySection({
   cat: CategoryRow
   busy: boolean
   collapseAllTick: number
-  expandAllTick: number
   showProductStockLabels: boolean
   bulkLockRef: MutableRefObject<boolean>
   onUserExpandedSection: () => void
@@ -1213,11 +1195,6 @@ function CategorySection({
     if (collapseAllTick === 0) return
     setOpen(false)
   }, [collapseAllTick])
-
-  useEffect(() => {
-    if (expandAllTick === 0) return
-    setOpen(true)
-  }, [expandAllTick])
 
   return (
     <section className={`${storeCatalogFrameCategoryClass} p-4`}>
@@ -1254,7 +1231,6 @@ function CategorySection({
               node={sub}
               busy={busy}
               collapseAllTick={collapseAllTick}
-              expandAllTick={expandAllTick}
               showProductStockLabels={showProductStockLabels}
               bulkLockRef={bulkLockRef}
               onUserExpandedSection={onUserExpandedSection}
@@ -1291,7 +1267,6 @@ function SubcategorySection({
   node,
   busy,
   collapseAllTick,
-  expandAllTick,
   showProductStockLabels,
   bulkLockRef,
   onUserExpandedSection,
@@ -1312,7 +1287,6 @@ function SubcategorySection({
   node: SubcategoryRow
   busy: boolean
   collapseAllTick: number
-  expandAllTick: number
   showProductStockLabels: boolean
   bulkLockRef: MutableRefObject<boolean>
   onUserExpandedSection: () => void
@@ -1341,11 +1315,6 @@ function SubcategorySection({
     if (collapseAllTick === 0) return
     setOpen(false)
   }, [collapseAllTick])
-
-  useEffect(() => {
-    if (expandAllTick === 0) return
-    setOpen(true)
-  }, [expandAllTick])
 
   return (
     <div className={`mt-6 ${storeCatalogFrameSubClass} p-3`}>
@@ -1404,7 +1373,6 @@ function SubcategorySection({
               node={ss}
               busy={busy}
               collapseAllTick={collapseAllTick}
-              expandAllTick={expandAllTick}
               showProductStockLabels={showProductStockLabels}
               bulkLockRef={bulkLockRef}
               onUserExpandedSection={onUserExpandedSection}
@@ -1430,7 +1398,6 @@ function SubsubSection({
   node,
   busy,
   collapseAllTick,
-  expandAllTick,
   showProductStockLabels,
   bulkLockRef,
   onUserExpandedSection,
@@ -1448,7 +1415,6 @@ function SubsubSection({
   node: SubsubcategoriaRow
   busy: boolean
   collapseAllTick: number
-  expandAllTick: number
   showProductStockLabels: boolean
   bulkLockRef: MutableRefObject<boolean>
   onUserExpandedSection: () => void
@@ -1470,11 +1436,6 @@ function SubsubSection({
     if (collapseAllTick === 0) return
     setOpen(false)
   }, [collapseAllTick])
-
-  useEffect(() => {
-    if (expandAllTick === 0) return
-    setOpen(true)
-  }, [expandAllTick])
 
   return (
     <div className={`mt-5 ml-2 p-2 pl-3 sm:ml-3 sm:pl-4 ${storeCatalogFrameSubsubClass}`}>
@@ -1604,7 +1565,8 @@ function ProductCatalogRow({
   const hasVariants = draftVariants.length > 0
   const stockUnits = catalogProductStockUnits(p)
   const draftStockValue = parseNonNegativeIntInput(draftStockInput, 0)
-  const serverMainUrl = getPublicUrlFromPath(p.image_path)
+  const [imagesEpoch, setImagesEpoch] = useState(0)
+  const serverMainUrl = imagesEpoch > 0 ? getProductImageUrl(p.image_path, 'card') : null
   const mainThumbSrc = mainPreviewUrl ?? serverMainUrl
   const draftVariantSig = useMemo(
     () =>
@@ -1826,7 +1788,12 @@ function ProductCatalogRow({
 
   return (
     <li className="list-none">
-      <details className="group grid grid-cols-1 gap-2 rounded-lg border border-zinc-800/90 bg-zinc-950/25 p-2 open:border-red-500/45 sm:grid-cols-[auto,minmax(0,1fr)] sm:items-start sm:gap-3 sm:p-3">
+      <details
+        className="group grid grid-cols-1 gap-2 rounded-lg border border-zinc-800/90 bg-zinc-950/25 p-2 open:border-red-500/45 sm:grid-cols-[auto,minmax(0,1fr)] sm:items-start sm:gap-3 sm:p-3"
+        onToggle={(e) => {
+          if (e.currentTarget.open) setImagesEpoch((n) => n + 1)
+        }}
+      >
         <summary
           className={
             showProductStockLabels ? catalogProductSummaryWithStockClass : catalogProductSummarySquareClass
@@ -2077,7 +2044,13 @@ function ProductCatalogRow({
                     </span>
                     {mainThumbSrc ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={mainThumbSrc} alt="" className="h-14 w-14 rounded border border-rose-800/50 object-cover" />
+                      <img
+                        src={mainThumbSrc}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-14 w-14 rounded border border-rose-800/50 object-cover"
+                      />
                     ) : (
                       <div className="flex h-14 w-14 items-center justify-center rounded border border-dashed border-zinc-700 text-[9px] text-zinc-600">
                         —
@@ -2095,11 +2068,18 @@ function ProductCatalogRow({
                         ×
                       </button>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={pg.url} alt="" className="h-14 w-14 rounded border border-amber-700/60 object-cover" />
+                      <img
+                        src={pg.url}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-14 w-14 rounded border border-amber-700/60 object-cover"
+                      />
                     </div>
                   ))}
-                  {localGalleryPaths.map((path) => {
-                    const gUrl = getPublicUrlFromPath(path)
+                  {imagesEpoch > 0
+                    ? localGalleryPaths.map((path) => {
+                    const gUrl = getProductImageUrl(path, 'thumb')
                     if (!gUrl) return null
                     return (
                       <div key={path} className="relative inline-block">
@@ -2112,10 +2092,17 @@ function ProductCatalogRow({
                           ×
                         </button>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={gUrl} alt="" className="h-14 w-14 rounded border border-zinc-700 object-cover" />
+                        <img
+                          src={gUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-14 w-14 rounded border border-zinc-700 object-cover"
+                        />
                       </div>
                     )
-                  })}
+                  })
+                    : null}
                 </div>
               </div>
             </div>

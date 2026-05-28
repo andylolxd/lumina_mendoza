@@ -2,7 +2,7 @@
 
 import { formatMoneyArs } from '@/lib/format'
 import type { SoldProductGroup } from '@/lib/aggregate-sold-products'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { getProductImageUrl } from '@/lib/publicUrl'
 import { ProductImageLightbox, type ProductLightboxPayload } from '@/components/product-image-lightbox'
 import { useState } from 'react'
 
@@ -24,7 +24,7 @@ function SoldProductsList({ groups }: { groups: SoldProductGroup[] }) {
       />
       <ul className="grid list-none gap-4 sm:grid-cols-2">
         {groups.map((g) => {
-          const thumb = g.imagePaths[0] ? getPublicUrlFromPath(g.imagePaths[0]) : null
+          const thumb = g.imagePaths[0] ? getProductImageUrl(g.imagePaths[0], 'card') : null
           return (
             <li key={g.productId} className="list-none">
               <article className="overflow-hidden rounded-xl border border-violet-800/40 bg-zinc-950/50 shadow-md ring-1 ring-violet-900/30">
@@ -45,7 +45,13 @@ function SoldProductsList({ groups }: { groups: SoldProductGroup[] }) {
                       aria-label={`Ver fotos de ${g.name}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={thumb} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={thumb}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
                       {g.imagePaths.length > 1 ? (
                         <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
                           +{g.imagePaths.length - 1}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Playfair_Display } from 'next/font/google'
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCart } from '@/context/cart-context'
 import { StoreSessionLogoutButton } from '@/components/store-session-logout-button'
 import { StoreCartDrawer } from '@/components/store-cart-drawer'
@@ -14,7 +14,7 @@ import {
   type ProductLightboxPayload,
 } from '@/components/product-image-lightbox'
 import { collectProductImagePaths } from '@/lib/product-images'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { getProductImageUrl } from '@/lib/publicUrl'
 import { isCategoryHiddenOnStorefront } from '@/lib/store-hidden-categories'
 import { headerNavPillMuted, headerNavPillRose } from '@/lib/store-header-nav'
 import {
@@ -154,16 +154,12 @@ const storeAccordionCountCategory = `${storeAccordionCountBadgeBase} border bord
 const storeAccordionCountSub = `${storeAccordionCountBadgeBase} border-zinc-500/75 bg-zinc-950/85 text-zinc-100 shadow-sm shadow-black/15`
 const storeAccordionCountSubsub = `${storeAccordionCountBadgeBase} border-rose-800/55 bg-black/35 text-rose-50 shadow-sm shadow-rose-950/20`
 
-function useDetailsBulkRefs(collapseTick: number, expandTick: number) {
+function useDetailsCollapseRef(collapseTick: number) {
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     if (collapseTick === 0) return
     ref.current?.removeAttribute('open')
   }, [collapseTick])
-  useEffect(() => {
-    if (expandTick === 0) return
-    if (ref.current) ref.current.open = true
-  }, [expandTick])
   return ref
 }
 
@@ -177,37 +173,9 @@ export function Storefront({
   const { lines, removeLine, setQty } = useCart()
   const [cartOpen, setCartOpen] = useState(false)
   const [collapseTick, setCollapseTick] = useState(0)
-  const [expandTick, setExpandTick] = useState(0)
-  const [showExpandAll, setShowExpandAll] = useState(false)
-  const bulkLockRef = useRef(false)
-
-  const runBulkLocked = (fn: () => void) => {
-    bulkLockRef.current = true
-    fn()
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        bulkLockRef.current = false
-      })
-    })
-  }
 
   const handleCollapseAll = () => {
-    runBulkLocked(() => {
-      setCollapseTick((n) => n + 1)
-      setShowExpandAll(true)
-    })
-  }
-
-  const handleExpandAll = () => {
-    runBulkLocked(() => {
-      setExpandTick((n) => n + 1)
-      setShowExpandAll(false)
-    })
-  }
-
-  const handleDetailsToggle = () => {
-    if (bulkLockRef.current) return
-    setShowExpandAll(false)
+    setCollapseTick((n) => n + 1)
   }
 
   const sortedCategories = useMemo((): CategoryView[] => {
@@ -326,27 +294,15 @@ export function Storefront({
                         </div>
                       </div>
 
-                      {showExpandAll ? (
-                        <button
-                          type="button"
-                          className={catalogToolbarBtnClass}
-                          onClick={handleExpandAll}
-                          aria-label="Abrir todas las categorías"
-                        >
-                          <AccordionChevron className="h-3.5 w-3.5 text-amber-950/80" />
-                          Abrir
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className={catalogToolbarBtnClass}
-                          onClick={handleCollapseAll}
-                          aria-label="Contraer todas las categorías"
-                        >
-                          <AccordionChevron className="h-3.5 w-3.5 rotate-180 text-amber-950/80" />
-                          Contraer
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className={catalogToolbarBtnClass}
+                        onClick={handleCollapseAll}
+                        aria-label="Contraer todas las categorías"
+                      >
+                        <AccordionChevron className="h-3.5 w-3.5 rotate-180 text-amber-950/80" />
+                        Contraer
+                      </button>
                     </div>
 
                     <div
@@ -366,9 +322,6 @@ export function Storefront({
                         key={cat.id}
                         cat={cat}
                         collapseTick={collapseTick}
-                        expandTick={expandTick}
-                        bulkLockRef={bulkLockRef}
-                        onUserOpenedDetail={handleDetailsToggle}
                       />
                     ))}
                   </div>
@@ -463,32 +416,23 @@ function AccordionChevron({ className }: { className?: string }) {
 function CategoryStoreDetails({
   cat,
   collapseTick,
-  expandTick,
-  bulkLockRef,
-  onUserOpenedDetail,
 }: {
   cat: CategoryView
   collapseTick: number
-  expandTick: number
-  bulkLockRef: MutableRefObject<boolean>
-  onUserOpenedDetail: () => void
 }) {
-  const catRef = useDetailsBulkRefs(collapseTick, expandTick)
+  const catRef = useDetailsCollapseRef(collapseTick)
   const subs = cat.subcategories ?? []
   const catProductCount = subs.reduce((n, s) => n + countActiveProductsInSub(s), 0)
   const heroPublicUrl = pickCategoryHeroPublicUrl(cat)
   const heroStoragePath = heroPublicUrl ? null : pickCategoryHeroImagePath(cat)
   const heroUrl =
-    heroPublicUrl ?? (heroStoragePath ? getPublicUrlFromPath(heroStoragePath) : null)
+    heroPublicUrl ?? (heroStoragePath ? getProductImageUrl(heroStoragePath, 'hero') : null)
   const ellosCategory = isEllosCategoryName(cat.name)
 
   return (
     <details
       ref={catRef}
       id={`cat-${cat.id}`}
-      onToggle={(e) => {
-        if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedDetail()
-      }}
       className={ellosCategory ? storeCatalogFrameCategoryEllosClass : storeCatalogFrameCategoryClass}
     >
       <summary className={storeCatalogSummaryCategoryClass}>
@@ -558,9 +502,6 @@ function CategoryStoreDetails({
                   sortOrder: cat.sort_order,
                 }}
                 collapseTick={collapseTick}
-                expandTick={expandTick}
-                bulkLockRef={bulkLockRef}
-                onUserOpenedDetail={onUserOpenedDetail}
               />
             ))}
           </div>
@@ -574,18 +515,12 @@ function SubcategoryStoreSection({
   node,
   storeCategoryMeta,
   collapseTick,
-  expandTick,
-  bulkLockRef,
-  onUserOpenedDetail,
 }: {
   node: SubcategoryRow
   storeCategoryMeta: { id: string; name: string; sortOrder: number }
   collapseTick: number
-  expandTick: number
-  bulkLockRef: MutableRefObject<boolean>
-  onUserOpenedDetail: () => void
 }) {
-  const subRef = useDetailsBulkRefs(collapseTick, expandTick)
+  const subRef = useDetailsCollapseRef(collapseTick)
   const [productGridEpoch, setProductGridEpoch] = useState(0)
   const subs = node.subsubcategorias ?? []
   const direct = node.products ?? []
@@ -597,7 +532,6 @@ function SubcategoryStoreSection({
     <details
       ref={subRef}
       onToggle={(e) => {
-        if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedDetail()
         if (e.currentTarget.open) setProductGridEpoch((n) => n + 1)
       }}
       className={storeCatalogFrameSubClass}
@@ -626,9 +560,9 @@ function SubcategoryStoreSection({
         </span>
       </summary>
       <div className="space-y-4 border-t border-zinc-800/50 bg-zinc-950/30 px-3 py-4 sm:px-4">
-        {hasDirect ? (
+        {hasDirect && productGridEpoch > 0 ? (
           <ProductStoreGrid
-            key={`${expandTick}-${productGridEpoch}`}
+            key={productGridEpoch}
             products={direct}
             storeCategoryMeta={storeCategoryMeta}
           />
@@ -642,9 +576,6 @@ function SubcategoryStoreSection({
                 node={ss}
                 storeCategoryMeta={storeCategoryMeta}
                 collapseTick={collapseTick}
-                expandTick={expandTick}
-                bulkLockRef={bulkLockRef}
-                onUserOpenedDetail={onUserOpenedDetail}
               />
             ))}
           </div>
@@ -658,18 +589,12 @@ function SubsubStoreSection({
   node,
   storeCategoryMeta,
   collapseTick,
-  expandTick,
-  bulkLockRef,
-  onUserOpenedDetail,
 }: {
   node: SubsubcategoriaRow
   storeCategoryMeta: { id: string; name: string; sortOrder: number }
   collapseTick: number
-  expandTick: number
-  bulkLockRef: MutableRefObject<boolean>
-  onUserOpenedDetail: () => void
 }) {
-  const ssRef = useDetailsBulkRefs(collapseTick, expandTick)
+  const ssRef = useDetailsCollapseRef(collapseTick)
   const [productGridEpoch, setProductGridEpoch] = useState(0)
   const list = node.products ?? []
   const n = list.length
@@ -677,7 +602,6 @@ function SubsubStoreSection({
     <details
       ref={ssRef}
       onToggle={(e) => {
-        if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedDetail()
         if (e.currentTarget.open) setProductGridEpoch((k) => k + 1)
       }}
       className={storeCatalogFrameSubsubClass}
@@ -706,9 +630,9 @@ function SubsubStoreSection({
         </span>
       </summary>
       <div className="border-t border-rose-900/25 bg-zinc-950/20 px-2 py-3 sm:px-3">
-        {list.length > 0 ? (
+        {list.length > 0 && productGridEpoch > 0 ? (
           <ProductStoreGrid
-            key={`${expandTick}-${productGridEpoch}`}
+            key={productGridEpoch}
             products={list}
             storeCategoryMeta={storeCategoryMeta}
           />
@@ -756,7 +680,7 @@ function StoreProductLine({
   const addBlocked = noActiveVariants
   const unitPrice = Number(p.price)
   const paths = collectProductImagePaths(p)
-  const thumbUrl = paths[0] ? getPublicUrlFromPath(paths[0]) : null
+  const thumbUrl = paths[0] ? getProductImageUrl(paths[0], 'card') : null
 
   const displayName =
     hasVariants && selected ? `${p.name} — talle ${selected.size_label}` : p.name

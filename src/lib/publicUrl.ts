@@ -1,8 +1,57 @@
+const PRODUCT_IMAGES_BUCKET = 'product-images'
+
+type TransformPreset = { width: number; quality: number }
+
+/** Miniatura en listas (96–192 px en pantalla). */
+const THUMB: TransformPreset = { width: 192, quality: 75 }
+/** Tarjeta de producto / carrito / admin en miniatura. */
+const CARD: TransformPreset = { width: 400, quality: 75 }
+/** Banner de categoría en acordeón. */
+const HERO: TransformPreset = { width: 800, quality: 78 }
+/** Vista ampliada en lightbox (descarga sigue usando el original). */
+const LIGHTBOX: TransformPreset = { width: 1200, quality: 82 }
+
+export type ProductImageUrlSize = 'thumb' | 'card' | 'hero' | 'lightbox' | 'full'
+
+function transformPreset(size: Exclude<ProductImageUrlSize, 'full'>): TransformPreset {
+  switch (size) {
+    case 'thumb':
+      return THUMB
+    case 'hero':
+      return HERO
+    case 'lightbox':
+      return LIGHTBOX
+    default:
+      return CARD
+  }
+}
+
+/** URL del archivo original en Storage (descargas y casos que requieren máxima calidad). */
 export function getPublicUrlFromPath(imagePath: string | null): string | null {
   if (!imagePath) return null
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (!base) return null
-  return `${base}/storage/v1/object/public/product-images/${encodeURI(imagePath)}`
+  return `${base}/storage/v1/object/public/${PRODUCT_IMAGES_BUCKET}/${encodeURI(imagePath)}`
+}
+
+/** URL con transformación Supabase (WebP redimensionado) para reducir cached egress. */
+export function getProductImageUrl(
+  imagePath: string | null,
+  size: ProductImageUrlSize = 'card',
+): string | null {
+  if (!imagePath) return null
+  if (size === 'full') return getPublicUrlFromPath(imagePath)
+
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!base) return null
+
+  const { width, quality } = transformPreset(size)
+  const params = new URLSearchParams({
+    width: String(width),
+    quality: String(quality),
+    format: 'webp',
+  })
+  return `${base}/storage/v1/render/image/public/${PRODUCT_IMAGES_BUCKET}/${encodeURI(imagePath)}?${params}`
 }
 
 /** Dominio público en enlaces compartidos (WhatsApp, etc.). */

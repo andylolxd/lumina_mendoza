@@ -3,7 +3,7 @@
 import type { SharedCartItem } from '@/app/api/carts/route'
 import { formatMoneyArs } from '@/lib/format'
 import { formatSharedCartWhatsAppDetail } from '@/lib/whatsapp-cart-detail'
-import { appBaseUrl, getPublicUrlFromPath } from '@/lib/publicUrl'
+import { appBaseUrl, getProductImageUrl } from '@/lib/publicUrl'
 import { ProductImageLightbox, type ProductLightboxPayload } from '@/components/product-image-lightbox'
 import { combineWhatsAppParts, splitStoredWhatsApp } from '@/lib/whatsapp-cart-parts'
 import { useRouter } from 'next/navigation'
@@ -236,7 +236,7 @@ export function SharedCartView({
         {items.map((it, idx) => {
           const vis = visualByProduct.get(it.product_id)
           const paths = vis?.imagePaths?.length ? vis.imagePaths : []
-          const thumb = paths[0] ? getPublicUrlFromPath(paths[0]) : null
+          const thumb = paths[0] ? getProductImageUrl(paths[0], 'card') : null
           return (
             <article
               key={`${idx}-${it.product_id}-${it.variant_id ?? 'x'}`}

@@ -6,7 +6,7 @@ import { StockSalesHistory } from '@/components/stock-sales-history'
 import { StockLowDemandPanel } from '@/components/stock-low-demand-panel'
 import { StockSalesStats } from '@/components/stock-sales-stats'
 import type { CategoryRow } from '@/types/catalog'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
 const collapseAllBtnClass =
   'shrink-0 rounded-lg border border-zinc-600 bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-rose-600/50 hover:bg-zinc-700 hover:text-rose-100'
@@ -21,36 +21,9 @@ type TabId = 'venta' | 'stock' | 'historial' | 'stats' | 'lowdemand'
 export function StockPageContent({ categories }: { categories: CategoryRow[] }) {
   const [tab, setTab] = useState<TabId>('venta')
   const [collapseTick, setCollapseTick] = useState(0)
-  const [expandTick, setExpandTick] = useState(0)
-  const [showExpandAll, setShowExpandAll] = useState(false)
-  const bulkLockRef = useRef(false)
-
-  const runBulkLocked = (fn: () => void) => {
-    bulkLockRef.current = true
-    fn()
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        bulkLockRef.current = false
-      })
-    })
-  }
 
   const handleCollapseAll = () => {
-    runBulkLocked(() => {
-      setCollapseTick((n) => n + 1)
-      setShowExpandAll(true)
-    })
-  }
-
-  const handleExpandAll = () => {
-    runBulkLocked(() => {
-      setExpandTick((n) => n + 1)
-      setShowExpandAll(false)
-    })
-  }
-
-  const handleUserOpenedPanel = () => {
-    if (!bulkLockRef.current) setShowExpandAll(false)
+    setCollapseTick((n) => n + 1)
   }
 
   const showTreeTools = tab === 'venta' || tab === 'stock' || tab === 'lowdemand'
@@ -66,15 +39,9 @@ export function StockPageContent({ categories }: { categories: CategoryRow[] }) 
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {showTreeTools ? (
-            showExpandAll ? (
-              <button type="button" className={collapseAllBtnClass} onClick={handleExpandAll}>
-                Abrir todo
-              </button>
-            ) : (
-              <button type="button" className={collapseAllBtnClass} onClick={handleCollapseAll}>
-                Contraer todo
-              </button>
-            )
+            <button type="button" className={collapseAllBtnClass} onClick={handleCollapseAll}>
+              Contraer todo
+            </button>
           ) : null}
         </div>
       </div>
@@ -117,52 +84,16 @@ export function StockPageContent({ categories }: { categories: CategoryRow[] }) 
         </button>
       </div>
 
-      {tab === 'venta' ? (
-        <StockMozo
-          categories={categories}
-          collapseTick={collapseTick}
-          expandTick={expandTick}
-          bulkLockRef={bulkLockRef}
-          onUserOpenedPanel={handleUserOpenedPanel}
-        />
-      ) : null}
+      {tab === 'venta' ? <StockMozo categories={categories} collapseTick={collapseTick} /> : null}
 
-      {tab === 'stock' ? (
-        <StockAdjustPanel
-          categories={categories}
-          collapseTick={collapseTick}
-          expandTick={expandTick}
-          bulkLockRef={bulkLockRef}
-          onUserOpenedPanel={handleUserOpenedPanel}
-        />
-      ) : null}
+      {tab === 'stock' ? <StockAdjustPanel categories={categories} collapseTick={collapseTick} /> : null}
 
-      {tab === 'historial' ? (
-        <StockSalesHistory
-          collapseTick={collapseTick}
-          expandTick={expandTick}
-          bulkLockRef={bulkLockRef}
-          onUserOpenedPanel={handleUserOpenedPanel}
-        />
-      ) : null}
+      {tab === 'historial' ? <StockSalesHistory collapseTick={collapseTick} /> : null}
 
-      {tab === 'stats' ? (
-        <StockSalesStats
-          collapseTick={collapseTick}
-          expandTick={expandTick}
-          bulkLockRef={bulkLockRef}
-          onUserOpenedPanel={handleUserOpenedPanel}
-        />
-      ) : null}
+      {tab === 'stats' ? <StockSalesStats collapseTick={collapseTick} /> : null}
 
       {tab === 'lowdemand' ? (
-        <StockLowDemandPanel
-          categories={categories}
-          collapseTick={collapseTick}
-          expandTick={expandTick}
-          bulkLockRef={bulkLockRef}
-          onUserOpenedPanel={handleUserOpenedPanel}
-        />
+        <StockLowDemandPanel categories={categories} collapseTick={collapseTick} />
       ) : null}
     </div>
   )

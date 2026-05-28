@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/browser'
 import { formatCatalogPath } from '@/lib/catalog-tree'
 import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
 import { collectProductImagePaths } from '@/lib/product-images'
-import { getPublicUrlFromPath } from '@/lib/publicUrl'
+import { getProductImageUrl } from '@/lib/publicUrl'
 import {
   getRingSinStockTalles,
   isRingCategoryName,
@@ -21,6 +21,7 @@ import {
   sortCatalogStockAdminView,
   type CategoryView,
 } from '@/lib/stock-catalog-view'
+import { LazyDetailsBranch } from '@/components/lazy-details-branch'
 import {
   storeCatalogFrameCategoryClass,
   storeCatalogFrameSubClass,
@@ -172,7 +173,7 @@ function StockAdjustCard({
   onVariantDelta?: (talleKey: string, next: number) => void
 }) {
   const paths = collectProductImagePaths(product)
-  const thumbUrl = paths[0] ? getPublicUrlFromPath(paths[0]) : null
+  const thumbUrl = paths[0] ? getProductImageUrl(paths[0], 'card') : null
   const base = product.stock_quantity
   const preview = base + delta
   const pathLabel = formatCatalogPath(pathSegments) || '—'
@@ -256,7 +257,13 @@ function StockAdjustCard({
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-zinc-800">
             {thumbUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumbUrl} alt="" className="h-full w-full object-cover" />
+              <img
+                src={thumbUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-[9px] text-zinc-600">
                 sin foto
@@ -376,7 +383,11 @@ function StockInventoryTree({
       {tree.map((cat) => {
         const catProductCount = cat.subcategories.reduce((n, s) => n + countProductsInSub(s), 0)
         return (
-          <details key={cat.id} data-stock-branch className={storeCatalogFrameCategoryClass}>
+          <LazyDetailsBranch
+            key={cat.id}
+            dataStockBranch
+            className={storeCatalogFrameCategoryClass}
+            summary={
             <summary className={summaryCategory}>
               <span className="min-w-0 text-left">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/90">
@@ -395,11 +406,18 @@ function StockInventoryTree({
                 {chevron()}
               </span>
             </summary>
+            }
+          >
             <div className="space-y-2 border-t border-emerald-900/20 bg-zinc-950/30 px-2 py-3">
               {cat.subcategories.map((sub) => {
                 const nSub = countProductsInSub(sub)
                 return (
-                  <details key={sub.id} data-stock-branch className={storeCatalogFrameSubClass}>
+                  <LazyDetailsBranch
+                    key={sub.id}
+                    dataStockBranch
+                    className={storeCatalogFrameSubClass}
+                    hasContent={sub.products.length > 0 || (sub.subsubcategorias ?? []).length > 0}
+                    summary={
                     <summary className={summarySub}>
                       <span className="min-w-0 text-left">
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
@@ -418,6 +436,8 @@ function StockInventoryTree({
                         {chevron()}
                       </span>
                     </summary>
+                    }
+                  >
                     <div className="space-y-4 border-t border-zinc-800/50 bg-zinc-950/40 px-2 py-3">
                       {sub.products.length > 0 ? (
                         <StockAdjustGrid
@@ -442,7 +462,12 @@ function StockInventoryTree({
                           {(sub.subsubcategorias ?? []).map((ss) => {
                             const nSs = ss.products.length
                             return (
-                              <details key={ss.id} data-stock-branch className={storeCatalogFrameSubsubClass}>
+                              <LazyDetailsBranch
+                                key={ss.id}
+                                dataStockBranch
+                                className={storeCatalogFrameSubsubClass}
+                                hasContent={ss.products.length > 0}
+                                summary={
                                 <summary className={summarySubsub}>
                                   <span className="min-w-0 text-left">
                                     <span className="text-[9px] font-semibold uppercase tracking-wide text-emerald-400/85">
@@ -461,6 +486,8 @@ function StockInventoryTree({
                                     {chevron()}
                                   </span>
                                 </summary>
+                                }
+                              >
                                 <div className="border-t border-emerald-900/20 bg-zinc-950/25 px-1 py-2">
                                   <StockAdjustGrid
                                     products={ss.products}
@@ -473,17 +500,17 @@ function StockInventoryTree({
                                     setVariantDeltaFor={setVariantDeltaFor}
                                   />
                                 </div>
-                              </details>
+                              </LazyDetailsBranch>
                             )
                           })}
                         </div>
                       ) : null}
                     </div>
-                  </details>
+                  </LazyDetailsBranch>
                 )
               })}
             </div>
-          </details>
+          </LazyDetailsBranch>
         )
       })}
     </div>
@@ -493,15 +520,9 @@ function StockInventoryTree({
 export function StockAdjustPanel({
   categories,
   collapseTick = 0,
-  expandTick = 0,
-  bulkLockRef,
-  onUserOpenedPanel,
 }: {
   categories: CategoryRow[]
   collapseTick?: number
-  expandTick?: number
-  bulkLockRef?: MutableRefObject<boolean>
-  onUserOpenedPanel?: () => void
 }) {
   const router = useRouter()
   const treeRootRef = useRef<HTMLDivElement>(null)
@@ -591,20 +612,6 @@ export function StockAdjustPanel({
     })
   }, [collapseTick])
 
-  useEffect(() => {
-    if (expandTick === 0) return
-    if (adjustPanelRef.current) adjustPanelRef.current.open = true
-    if (outOfStockPanelRef.current) outOfStockPanelRef.current.open = true
-    treeRootRef.current?.querySelectorAll('details[data-stock-branch]').forEach((el) => {
-      ;(el as HTMLDetailsElement).open = true
-    })
-  }, [expandTick])
-
-  function panelToggle(e: React.SyntheticEvent<HTMLDetailsElement>) {
-    if (!onUserOpenedPanel || !bulkLockRef) return
-    if (e.currentTarget.open && !bulkLockRef.current) onUserOpenedPanel()
-  }
-
   async function applySave() {
     const lines = [
       ...Object.entries(deltas)
@@ -679,7 +686,6 @@ export function StockAdjustPanel({
         <details
           ref={adjustPanelRef}
           open
-          onToggle={panelToggle}
           className={`group ${storeCatalogFrameSubClass}`}
         >
           <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-900">
@@ -707,7 +713,6 @@ export function StockAdjustPanel({
         <details
           ref={outOfStockPanelRef}
           open
-          onToggle={panelToggle}
           className={`group ${storeCatalogFrameSubClass}`}
         >
           <summary className="catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-lg border-b border-rose-900/50 bg-rose-950/40 px-3 py-2.5 text-sm font-medium text-rose-50 transition hover:bg-rose-950/60">
