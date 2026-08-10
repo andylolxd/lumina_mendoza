@@ -232,15 +232,23 @@ export function Storefront({
                   <Link prefetch={false} href="/admin/pedidos" className={headerNavPillRose}>
                     Pedidos
                   </Link>
+                  <Link prefetch={false} href="/admin/por-mayor" className={headerNavPillRose}>
+                    Por mayor
+                  </Link>
                   <Link prefetch={false} href="/admin/equipo" className={headerNavPillRose}>
                     Equipo
                   </Link>
                   <StoreSessionLogoutButton />
                 </>
               ) : (
-                <Link href="/admin/login" className={`${headerNavPillMuted} px-4`}>
-                  Admin
-                </Link>
+                <>
+                  <Link href="/por-mayor" className={headerNavPillMuted}>
+                    Andy Garcia
+                  </Link>
+                  <Link href="/admin/login" className={`${headerNavPillMuted} px-4`}>
+                    Admin
+                  </Link>
+                </>
               )}
               <button
                 type="button"

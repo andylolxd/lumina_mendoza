@@ -40,6 +40,7 @@ export function AdminDashShell({ children }: { children: React.ReactNode }) {
   const showCatalog = !onCatalogRoot && !isAdminSectionActive(pathname, '/admin/catalog')
   const showStock = !isAdminSectionActive(pathname, '/admin/stock')
   const showPedidos = !isAdminSectionActive(pathname, '/admin/pedidos')
+  const showPorMayor = !isAdminSectionActive(pathname, '/admin/por-mayor')
   const showEquipo = !isAdminSectionActive(pathname, '/admin/equipo')
 
   return (
@@ -77,6 +78,11 @@ export function AdminDashShell({ children }: { children: React.ReactNode }) {
                 {showPedidos ? (
                   <Link prefetch={false} href="/admin/pedidos" className={headerNavPillRose}>
                     Pedidos
+                  </Link>
+                ) : null}
+                {showPorMayor ? (
+                  <Link prefetch={false} href="/admin/por-mayor" className={headerNavPillRose}>
+                    Por mayor
                   </Link>
                 ) : null}
                 {showEquipo ? (

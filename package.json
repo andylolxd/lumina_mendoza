@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "migrate": "node scripts/run-migrations.cjs",
-    "cleanup:orphan-images": "node scripts/cleanup-orphan-product-images.cjs"
+    "cleanup:orphan-images": "node scripts/cleanup-orphan-product-images.cjs",
+    "import:bling": "node scripts/import-bling-wholesale.cjs",
+    "wholesale:backfill-tags": "node scripts/backfill-wholesale-tags.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

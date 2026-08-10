@@ -18,16 +18,18 @@ export type SharedCartItem = {
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as { items?: unknown }
+    const body = (await req.json()) as { items?: unknown; channel?: string }
     const parsed = parseSharedCartItems(body.items)
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
 
+    const channel = body.channel === 'wholesale' ? 'wholesale' : 'retail'
+
     const supabase = createServiceClient()
     const { data, error } = await supabase
       .from('shared_carts')
-      .insert({ items: parsed.items })
+      .insert({ items: parsed.items, channel })
       .select('id')
       .single()
 

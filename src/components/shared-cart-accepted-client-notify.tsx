@@ -2,6 +2,7 @@
 
 import type { SharedCartItem } from '@/app/api/carts/route'
 import { formatMoneyArs } from '@/lib/format'
+import { formatWholesalePrice } from '@/lib/wholesale-brand'
 import { formatSharedCartWhatsAppDetail } from '@/lib/whatsapp-cart-detail'
 import { appBaseUrl } from '@/lib/publicUrl'
 import { combineWhatsAppParts, splitStoredWhatsApp } from '@/lib/whatsapp-cart-parts'
@@ -11,11 +12,18 @@ export function SharedCartAcceptedClientNotify({
   cartId,
   items,
   initialCustomerWhatsappE164,
+  priceFormat = 'retail',
+  cartPublicPath,
+  brandName = 'Lumina Mendoza',
 }: {
   cartId: string
   items: SharedCartItem[]
   initialCustomerWhatsappE164: string | null
+  priceFormat?: 'retail' | 'wholesale'
+  cartPublicPath?: string
+  brandName?: string
 }) {
+  const formatPrice = priceFormat === 'wholesale' ? formatWholesalePrice : formatMoneyArs
   const initialSplit = useMemo(
     () => splitStoredWhatsApp(initialCustomerWhatsappE164),
     [initialCustomerWhatsappE164],
@@ -36,14 +44,16 @@ export function SharedCartAcceptedClientNotify({
 
   function buildAcceptedMessage(): string {
     const base = appBaseUrl().replace(/\/$/, '')
-    const link = `${base}/c/${cartId}`
+    const link = cartPublicPath
+      ? `${base}${cartPublicPath.startsWith('/') ? cartPublicPath : `/${cartPublicPath}`}`
+      : `${base}/c/${cartId}`
     const detail = formatSharedCartWhatsAppDetail(items)
     return [
-      '¡Hola! *Lumina Mendoza* te confirma que *aceptamos tu pedido* y ya está registrado.',
+      `¡Hola! *${brandName}* te confirma que *aceptamos tu pedido* y ya está registrado.`,
       '',
       detail,
       '',
-      `*Total:* ${formatMoneyArs(subtotal)}`,
+      `*Total:* ${formatPrice(subtotal)}`,
       '',
       `Podés revisar el detalle y las fotos acá:`,
       link,

@@ -11,7 +11,9 @@ export type PedidoListRow = {
   id: string
   status: 'pending' | 'accepted' | 'rejected'
   created_at: string
+  created_at_label: string
   accepted_at: string | null
+  accepted_at_label: string | null
   accepted_by_email: string | null
   customer_whatsapp_e164: string | null
   admin_note: string | null
@@ -39,7 +41,16 @@ function historySortKey(r: PedidoListRow) {
   return new Date(r.created_at).getTime()
 }
 
-export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) {
+export function PedidosPanel({
+  initialRows,
+  cartPathPrefix = '/c',
+  emptyMessage = 'No hay pedidos todavía.',
+}: {
+  initialRows: PedidoListRow[]
+  /** Ruta pública del carrito sin id, ej. `/por-mayor/c` para mayorista. */
+  cartPathPrefix?: string
+  emptyMessage?: string
+}) {
   const router = useRouter()
   const [tab, setTab] = useState<'pendientes' | 'historial'>('pendientes')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -116,6 +127,7 @@ export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) 
   }
 
   const base = appBaseUrl()
+  const cartUrl = (id: string) => `${base}${cartPathPrefix}/${id}`
 
   const rowsToShow = tab === 'pendientes' ? pendientes : historial
 
@@ -264,14 +276,12 @@ export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) 
 
           {rowsToShow.length === 0 ? (
             <p className="text-sm text-zinc-500">
-              {tab === 'pendientes'
-                ? 'No hay pedidos pendientes.'
-                : 'Todavía no hay ventas confirmadas ni pedidos rechazados.'}
+              {tab === 'pendientes' ? emptyMessage : 'Todavía no hay ventas confirmadas ni pedidos rechazados.'}
             </p>
           ) : (
             <ul className="space-y-3">
               {rowsToShow.map((row) => {
-                const cartUrl = `${base}/c/${row.id}`
+                const rowCartUrl = cartUrl(row.id)
                 const loading = busyId === row.id
                 const showActions = tab === 'pendientes' && row.status === 'pending'
                 const showHistorialDelete =
@@ -294,10 +304,7 @@ export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) 
                               {statusLabel(row.status)}
                             </span>
                             <span className={`min-w-0 ${dateTimeRowClass}`}>
-                              {new Date(row.created_at).toLocaleString('es-AR', {
-                                dateStyle: 'short',
-                                timeStyle: 'short',
-                              })}
+                              {row.created_at_label}
                             </span>
                           </div>
                           <div className="flex min-w-0 max-w-[11rem] shrink-0 flex-col gap-1 sm:max-w-[20rem]">
@@ -322,10 +329,7 @@ export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) 
                             {statusLabel(row.status)}
                           </span>
                           <span className={dateTimeRowClass}>
-                            {new Date(row.created_at).toLocaleString('es-AR', {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                            })}
+                            {row.created_at_label}
                           </span>
                         </div>
                       )}
@@ -345,10 +349,7 @@ export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) 
                           }
                         >
                           Aceptado{' '}
-                          {new Date(row.accepted_at).toLocaleString('es-AR', {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                          })}
+                          {row.accepted_at_label}
                           {row.accepted_by_email ? ` · ${row.accepted_by_email}` : ''}
                         </p>
                       ) : null}
@@ -356,7 +357,7 @@ export function PedidosPanel({ initialRows }: { initialRows: PedidoListRow[] }) 
                         <p className="text-xs text-white">Cerrado sin venta (rechazado).</p>
                       ) : null}
                       <p className="pt-1">
-                        <Link href={cartUrl} className={cartLinkClass}>
+                        <Link href={rowCartUrl} className={cartLinkClass}>
                           Ver carrito / link cliente
                         </Link>
                       </p>

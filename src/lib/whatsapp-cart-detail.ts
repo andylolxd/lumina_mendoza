@@ -1,6 +1,8 @@
 import type { SharedCartItem } from '@/app/api/carts/route'
 import type { CartLine } from '@/context/cart-context'
+import type { WholesaleCartLine } from '@/context/wholesale-cart-context'
 import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
+import { formatWholesalePrice } from '@/lib/wholesale-brand'
 
 /** Una línea de detalle tipo WhatsApp (como lo piden las clientas: nombre — talle x3 — $…). */
 export function lineBulletForWhatsApp(
@@ -121,6 +123,32 @@ export function formatSharedCartWhatsAppDetail(items: SharedCartItem[]): string 
     .map((g) => {
       const head = `*${upperCategoryLabel(g.title)}*`
       const body = g.lines.map(oneBullet).join('\n')
+      return `${head}\n${body}`
+    })
+    .join('\n\n')
+}
+
+/** Detalle WhatsApp para carrito mayorista (Andy Garcia). */
+export function formatWhatsAppDetailFromWholesaleLines(lines: WholesaleCartLine[]): string {
+  if (lines.length === 0) return ''
+
+  const map = new Map<string, WholesaleCartLine[]>()
+  for (const l of lines) {
+    const title = (l.categoryName ?? '').trim() || 'Otros'
+    if (!map.has(title)) map.set(title, [])
+    map.get(title)!.push(l)
+  }
+
+  return [...map.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, 'es-AR'))
+    .map(([title, groupLines]) => {
+      const head = `*${upperCategoryLabel(title)}*`
+      const body = groupLines
+        .map((l) => {
+          const sub = l.unitPrice * l.quantity
+          return `• ${l.name} x${l.quantity} — ${formatWholesalePrice(sub)} (${formatWholesalePrice(l.unitPrice)} c/u)`
+        })
+        .join('\n')
       return `${head}\n${body}`
     })
     .join('\n\n')

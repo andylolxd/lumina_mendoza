@@ -15,7 +15,20 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
 
   try {
     const svc = createServiceClient()
-    const { data, error } = await svc.rpc('accept_shared_cart', {
+    const { data: cartRow, error: fetchErr } = await svc
+      .from('shared_carts')
+      .select('channel')
+      .eq('id', cartId)
+      .maybeSingle()
+    if (fetchErr) throw fetchErr
+    if (!cartRow) {
+      return NextResponse.json({ error: 'Carrito no encontrado' }, { status: 404 })
+    }
+
+    const rpcName =
+      cartRow.channel === 'wholesale' ? 'accept_wholesale_shared_cart' : 'accept_shared_cart'
+
+    const { data, error } = await svc.rpc(rpcName, {
       p_cart_id: cartId,
       p_admin_email: adminEmail,
     })
@@ -30,6 +43,9 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
           { error: 'Este pedido ya fue procesado', status: result?.status },
           { status: 409 },
         )
+      }
+      if (err === 'wrong_channel') {
+        return NextResponse.json({ error: 'Canal de carrito incorrecto' }, { status: 400 })
       }
       if (err === 'insufficient_stock') {
         return NextResponse.json(

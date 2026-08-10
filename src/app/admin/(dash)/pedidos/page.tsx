@@ -1,18 +1,7 @@
 import { PedidosPanel, type PedidoListRow } from '@/components/pedidos-panel'
+import { mapSharedCartRows } from '@/lib/pedidos-map'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/admin'
-import type { SharedCartItem } from '@/app/api/carts/route'
-
-function cartTotal(items: unknown): number {
-  if (!Array.isArray(items)) return 0
-  let s = 0
-  for (const raw of items) {
-    const it = raw as Partial<SharedCartItem>
-    if (typeof it.unit_price !== 'number' || typeof it.quantity !== 'number') continue
-    s += it.unit_price * it.quantity
-  }
-  return s
-}
 
 export default async function PedidosPage() {
   await requireAdmin()
@@ -22,6 +11,7 @@ export default async function PedidosPage() {
     .select(
       'id, items, status, created_at, accepted_at, accepted_by_email, customer_whatsapp_e164, admin_note',
     )
+    .eq('channel', 'retail')
     .order('created_at', { ascending: false })
     .limit(200)
 
@@ -34,30 +24,12 @@ export default async function PedidosPage() {
     )
   }
 
-  const rows: PedidoListRow[] = (carts ?? []).map((c) => {
-    const items = c.items as unknown
-    const lineCount = Array.isArray(items) ? items.length : 0
-    const status = c.status as PedidoListRow['status']
-    const wa = (c as { customer_whatsapp_e164?: string | null }).customer_whatsapp_e164
-    const noteRaw = (c as { admin_note?: string | null }).admin_note
-    const adminNote =
-      typeof noteRaw === 'string' && noteRaw.trim().length > 0 ? noteRaw.trim().slice(0, 500) : null
-    return {
-      id: c.id,
-      status: status === 'accepted' || status === 'rejected' ? status : 'pending',
-      created_at: c.created_at,
-      accepted_at: c.accepted_at,
-      accepted_by_email: c.accepted_by_email,
-      customer_whatsapp_e164: typeof wa === 'string' && wa.replace(/\D/g, '').length > 0 ? wa.replace(/\D/g, '') : null,
-      admin_note: adminNote,
-      total: cartTotal(items),
-      lineCount,
-    }
-  })
+  const rows: PedidoListRow[] = mapSharedCartRows(carts ?? [])
 
   return (
     <div>
       <h1 className="text-xl font-semibold text-rose-100">Pedidos</h1>
+      <p className="mt-1 text-sm text-zinc-500">Tienda retail Lumina Mendoza</p>
       <div className="mt-6">
         <PedidosPanel initialRows={rows} />
       </div>

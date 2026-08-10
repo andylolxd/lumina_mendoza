@@ -2,6 +2,7 @@
 
 import type { SharedCartItem } from '@/app/api/carts/route'
 import { formatMoneyArs } from '@/lib/format'
+import { formatWholesalePrice } from '@/lib/wholesale-brand'
 import { formatSharedCartWhatsAppDetail } from '@/lib/whatsapp-cart-detail'
 import { appBaseUrl, getProductImageUrl } from '@/lib/publicUrl'
 import { ProductImageLightbox, type ProductLightboxPayload } from '@/components/product-image-lightbox'
@@ -20,6 +21,7 @@ export type SharedCartProductVisual = {
 }
 
 type CartStatus = 'pending' | 'accepted' | 'rejected'
+type PriceFormat = 'retail' | 'wholesale'
 
 export function SharedCartView({
   cartId,
@@ -30,6 +32,10 @@ export function SharedCartView({
   initialCustomerWhatsappE164,
   initialAdminNote = null,
   footerLinks,
+  priceFormat = 'retail',
+  cartPublicPath,
+  brandName = 'Lumina Mendoza',
+  adminPanelLabel = 'Pedidos',
 }: {
   cartId: string
   initialItems: SharedCartItem[]
@@ -41,7 +47,13 @@ export function SharedCartView({
   initialAdminNote?: string | null
   /** Enlaces bajo el total (ej. volver al catálogo). */
   footerLinks?: ReactNode
+  priceFormat?: PriceFormat
+  /** Ruta pública del carrito, ej. `/por-mayor/c/uuid`. */
+  cartPublicPath?: string
+  brandName?: string
+  adminPanelLabel?: string
 }) {
+  const formatPrice = priceFormat === 'wholesale' ? formatWholesalePrice : formatMoneyArs
   const router = useRouter()
   const [items, setItems] = useState<SharedCartItem[]>(initialItems)
   const [lightbox, setLightbox] = useState<ProductLightboxPayload | null>(null)
@@ -189,14 +201,14 @@ export function SharedCartView({
 
   function buildClientMessage(): string {
     const base = appBaseUrl().replace(/\/$/, '')
-    const link = `${base}/c/${cartId}`
+    const link = cartPublicPath ? `${base}${cartPublicPath.startsWith('/') ? cartPublicPath : `/${cartPublicPath}`}` : `${base}/c/${cartId}`
     const detail = formatSharedCartWhatsAppDetail(items)
     return [
-      '¡Hola! Te pasamos el detalle del pedido (*Lumina Mendoza*):',
+      `¡Hola! Te pasamos el detalle del pedido (*${brandName}*):`,
       '',
       detail,
       '',
-      `*Total:* ${formatMoneyArs(subtotal)}`,
+      `*Total:* ${formatPrice(subtotal)}`,
       '',
       `Podés ver el pedido con fotos en este enlace:`,
       link,
@@ -266,8 +278,8 @@ export function SharedCartView({
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-semibold leading-snug text-zinc-100">{it.name}</h3>
                   <p className="mt-1 text-xs text-rose-200/90">
-                    {formatMoneyArs(it.unit_price)} c/u · total{' '}
-                    <span className="font-semibold">{formatMoneyArs(it.unit_price * it.quantity)}</span>
+                    {formatPrice(it.unit_price)} c/u · total{' '}
+                    <span className="font-semibold">{formatPrice(it.unit_price * it.quantity)}</span>
                   </p>
                   {canEdit ? (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -309,7 +321,7 @@ export function SharedCartView({
       <footer className="mt-6 rounded-xl border border-zinc-700/70 bg-zinc-950/85 px-4 py-4 shadow-lg ring-1 ring-black/30 backdrop-blur-md">
         <p className="flex flex-wrap items-baseline justify-between gap-2 text-base font-semibold text-zinc-50">
           <span>Total</span>
-          <span className="tabular-nums">{formatMoneyArs(subtotal)}</span>
+          <span className="tabular-nums">{formatPrice(subtotal)}</span>
         </p>
         {footerLinks ? (
           <div className="mt-4 flex flex-col items-center gap-3 border-t border-zinc-600/50 pt-4">{footerLinks}</div>
@@ -328,7 +340,7 @@ export function SharedCartView({
           <div className="border-b border-zinc-800 pb-6">
             <h3 className="text-sm font-semibold text-white">Nota interna</h3>
             <p className="mt-1 text-xs text-white">
-              Solo la ve el equipo. Se muestra en <strong className="text-white">Pedidos</strong> junto al estado del
+              Solo la ve el equipo. Se muestra en <strong className="text-white">{adminPanelLabel}</strong> junto al estado del
               pedido. Podés borrarla cuando quieras.
             </p>
             <textarea
