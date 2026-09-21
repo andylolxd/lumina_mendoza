@@ -11,6 +11,10 @@ export async function middleware(request: NextRequest) {
  */
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    /*
+     * Skip static assets and share-preview images so WhatsApp/Facebook
+     * crawlers can fetch og.png without going through auth middleware.
+     */
+    '/((?!_next/static|_next/image|favicon.ico|og\\.png|og-por-mayor\\.png|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

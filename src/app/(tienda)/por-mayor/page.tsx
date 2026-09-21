@@ -1,6 +1,7 @@
 import { WholesaleShell } from '@/components/wholesale-shell'
 import { WholesaleStorefront } from '@/components/wholesale-storefront'
 import { fetchWholesaleCategorySummaries } from '@/lib/fetch-wholesale'
+import { CANONICAL_APP_ORIGIN } from '@/lib/publicUrl'
 import { createClient } from '@/lib/supabase/server'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
@@ -8,9 +9,10 @@ import { Suspense } from 'react'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-const wholesaleTitle = 'Andy Garcia — Por mayor'
+const wholesaleTitle = 'Andy Garcia - Por mayor'
 const wholesaleDescription =
-  'Catálogo mayorista de joyería y accesorios. Andy Garcia, Mendoza.'
+  'Catalogo mayorista de joyeria y accesorios. Andy Garcia, Mendoza.'
+const ogImageUrl = `${CANONICAL_APP_ORIGIN}/og-por-mayor.png`
 
 export const metadata: Metadata = {
   title: { absolute: wholesaleTitle },
@@ -21,15 +23,26 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'es_AR',
-    url: '/por-mayor',
+    url: `${CANONICAL_APP_ORIGIN}/por-mayor`,
     siteName: 'Andy Garcia',
     title: wholesaleTitle,
     description: wholesaleDescription,
+    images: [
+      {
+        url: ogImageUrl,
+        secureUrl: ogImageUrl,
+        width: 1200,
+        height: 630,
+        alt: 'Andy Garcia por mayor',
+        type: 'image/png',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: wholesaleTitle,
     description: wholesaleDescription,
+    images: [ogImageUrl],
   },
 }
 

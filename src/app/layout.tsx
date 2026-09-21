@@ -16,7 +16,10 @@ const geistMono = Geist_Mono({
 
 const siteTitle = 'Lumina Mendoza'
 const siteDescription =
-  'Joyería y accesorios en Mendoza. Mirá el catálogo y pedí por WhatsApp.'
+  'Joyeria y accesorios en Mendoza. Mira el catalogo y pedi por WhatsApp.'
+
+/** Absolute PNG with extension — WhatsApp crawlers fail often on /opengraph-image routes. */
+const ogImageUrl = `${CANONICAL_APP_ORIGIN}/og.png`
 
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_APP_ORIGIN),
@@ -28,12 +31,12 @@ export const metadata: Metadata = {
   applicationName: siteTitle,
   keywords: [
     'Lumina Mendoza',
-    'joyería Mendoza',
+    'joyeria Mendoza',
     'accesorios',
     'aritos',
     'cadenas',
     'pulseras',
-    'catálogo online',
+    'catalogo online',
   ],
   authors: [{ name: siteTitle }],
   creator: siteTitle,
@@ -43,15 +46,26 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'es_AR',
-    url: '/',
+    url: CANONICAL_APP_ORIGIN,
     siteName: siteTitle,
     title: siteTitle,
     description: siteDescription,
+    images: [
+      {
+        url: ogImageUrl,
+        secureUrl: ogImageUrl,
+        width: 1200,
+        height: 630,
+        alt: 'Lumina Mendoza',
+        type: 'image/png',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: siteTitle,
     description: siteDescription,
+    images: [ogImageUrl],
   },
   robots: {
     index: true,
