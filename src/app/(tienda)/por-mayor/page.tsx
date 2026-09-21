@@ -2,14 +2,35 @@ import { WholesaleShell } from '@/components/wholesale-shell'
 import { WholesaleStorefront } from '@/components/wholesale-storefront'
 import { fetchWholesaleCategorySummaries } from '@/lib/fetch-wholesale'
 import { createClient } from '@/lib/supabase/server'
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export const metadata = {
-  title: 'Andy Garcia — Por mayor',
-  description: 'Catálogo mayorista de joyería y accesorios — Andy Garcia, Mendoza.',
+const wholesaleTitle = 'Andy Garcia — Por mayor'
+const wholesaleDescription =
+  'Catálogo mayorista de joyería y accesorios. Andy Garcia, Mendoza.'
+
+export const metadata: Metadata = {
+  title: { absolute: wholesaleTitle },
+  description: wholesaleDescription,
+  alternates: {
+    canonical: '/por-mayor',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'es_AR',
+    url: '/por-mayor',
+    siteName: 'Andy Garcia',
+    title: wholesaleTitle,
+    description: wholesaleDescription,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: wholesaleTitle,
+    description: wholesaleDescription,
+  },
 }
 
 export default async function PorMayorPublicPage() {
