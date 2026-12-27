@@ -13,10 +13,13 @@ export function socialMetadata({
   title,
   description,
   path,
+  image,
 }: {
   title: string
   description: string
   path: string
+  /** Foto propia; sin ella se usa la imagen general de la tienda. */
+  image?: { url: string; width: number; height: number; alt: string }
 }): Pick<Metadata, 'openGraph' | 'twitter'> {
   return {
     openGraph: {
@@ -27,7 +30,7 @@ export function socialMetadata({
       title,
       description,
       images: [
-        {
+        image ?? {
           url: ogImageUrl,
           secureUrl: ogImageUrl,
           width: 1200,
@@ -37,6 +40,6 @@ export function socialMetadata({
         },
       ],
     },
-    twitter: { card: 'summary_large_image', title, description, images: [ogImageUrl] },
+    twitter: { card: 'summary_large_image', title, description, images: [image?.url ?? ogImageUrl] },
   }
 }
