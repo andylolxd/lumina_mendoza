@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google'
 import { CANONICAL_APP_ORIGIN } from '@/lib/publicUrl'
 import { AppProviders } from './providers'
 import './globals.css'
@@ -12,6 +12,12 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+})
+
+const playfair = Playfair_Display({
+  variable: '--font-playfair',
+  subsets: ['latin'],
+  weight: ['500', '600'],
 })
 
 const siteTitle = 'Lumina Mendoza'
@@ -72,8 +78,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   icons: {
-    icon: [{ url: '/images/category-lm-logo.png', type: 'image/png' }],
-    apple: [{ url: '/images/category-lm-logo.png', type: 'image/png' }],
+    icon: [{ url: '/images/logo-lm.png', type: 'image/png' }],
+    apple: [{ url: '/images/logo-lm.png', type: 'image/png' }],
   },
 }
 
@@ -86,7 +92,7 @@ export default function RootLayout({
     <html
       suppressHydrationWarning
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         <AppProviders>{children}</AppProviders>

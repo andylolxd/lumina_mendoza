@@ -14,7 +14,7 @@ import {
   WHOLESALE_SORT_OPTIONS,
   type WholesaleSort,
 } from '@/lib/wholesale-tags'
-import type { WholesaleCategorySummary, WholesaleProductRow } from '@/types/wholesale'
+import type { PublicWholesaleProduct, WholesaleCategorySummary } from '@/types/wholesale'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
@@ -664,7 +664,7 @@ function WholesaleProductGrid({
   min: string
   max: string
 }) {
-  const [items, setItems] = useState<WholesaleProductRow[]>([])
+  const [items, setItems] = useState<PublicWholesaleProduct[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -693,7 +693,7 @@ function WholesaleProductGrid({
       const res = await fetch(`/api/wholesale/products?${buildParams(offset)}`)
       const js = (await res.json()) as {
         error?: string
-        items?: WholesaleProductRow[]
+        items?: PublicWholesaleProduct[]
         total?: number
       }
       if (!res.ok) throw new Error(js.error ?? 'Error al cargar')
@@ -775,7 +775,7 @@ function WholesaleProductGrid({
   )
 }
 
-function WholesaleProductCard({ product: p }: { product: WholesaleProductRow }) {
+function WholesaleProductCard({ product: p }: { product: PublicWholesaleProduct }) {
   const img = getProductImageUrl(p.image_path, 'card')
   const colorCount = p.color_tags?.length ?? 0
   const colorHint = colorCount > 1 ? `${colorCount} colores` : colorCount === 1 ? '1 color' : null

@@ -68,6 +68,12 @@ export default async function WholesaleSharedCartPage({
 
   const adminEmail = await getAdminEmailIfSession()
   const isAdmin = adminEmail != null
+  /** Las props de componentes cliente viajan en el HTML: sin sesión admin no se pasan datos internos. */
+  if (!isAdmin) {
+    acceptedBy = null
+    customerWhatsappE164 = null
+    adminNote = null
+  }
   const cartPublicPath = `/por-mayor/c/${id}`
 
   const productIds = [...new Set(items.map((i) => i.product_id).filter(Boolean))]

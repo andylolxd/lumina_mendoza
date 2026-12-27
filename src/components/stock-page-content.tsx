@@ -13,7 +13,7 @@ const collapseAllBtnClass =
 
 const tabBtnBase =
   'rounded-lg px-3 py-2 text-sm font-medium shadow-sm transition border'
-const tabActive = 'border-zinc-500 bg-zinc-950 text-zinc-500'
+const tabActive = 'border-transparent bg-primary text-on-primary'
 const tabInactive = 'border-zinc-600 bg-zinc-900/75 text-white hover:border-zinc-500 hover:bg-zinc-800'
 
 type TabId = 'venta' | 'stock' | 'historial' | 'stats' | 'lowdemand'
@@ -33,7 +33,7 @@ export function StockPageContent({ categories }: { categories: CategoryRow[] }) 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-rose-100">Stock</h1>
-          <p className="text-sm text-white">
+          <p className="mt-1 text-sm text-muted">
             Venta en persona, ajuste de inventario, historial y estadísticas.
           </p>
         </div>

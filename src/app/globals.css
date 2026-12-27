@@ -1,37 +1,198 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-playfair), Georgia, serif;
   --breakpoint-xs: 30rem;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-tint: var(--tint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-copper: var(--copper);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Base oscura y cálida: panel, visor de fotos y páginas que todavía no pasaron al tema claro. */
+:root {
+  color-scheme: dark;
+  --page: #1c1311;
+  --surface: #271c19;
+  --tint: #35251f;
+  --line: #46342e;
+  --line-strong: #8d7066;
+  --ink: #faf1ed;
+  --muted: #c9b2a9;
+  --copper: #ecb49d;
+  --primary: #edbca8;
+  --on-primary: #2b1714;
+  --danger: #ff9d8f;
+  --wa: #0b7a4b;
+  --wa-hover: #096840;
+}
+
+/* Tienda: blanco rosado, marrón y cobre tomados de las fotos de la marca. */
+.tienda {
+  color-scheme: light;
+  --page: #fdf8f6;
+  --surface: #ffffff;
+  --tint: #f6e4dc;
+  --line: #ecd9d0;
+  --line-strong: #a5877b;
+  --ink: #2b1714;
+  --muted: #705349;
+  --copper: #9a4a32;
+  --primary: #3a1d18;
+  --on-primary: #ffffff;
+  --danger: #a8281c;
+}
+
+/*
+ * Panel: los componentes usan zinc y rose de Tailwind. Se redefinen acá esas dos escalas
+ * para que todo el panel tome la paleta de la marca sin tocar cada pantalla.
+ */
+.panel {
+  --color-zinc-50: #fdf8f6;
+  --color-zinc-100: #faf1ed;
+  --color-zinc-200: #ecddd6;
+  --color-zinc-300: #dbc7be;
+  --color-zinc-400: #c9b2a9;
+  --color-zinc-500: #ab9288;
+  --color-zinc-600: #6e564d;
+  --color-zinc-700: #55413a;
+  --color-zinc-800: #3d2d28;
+  --color-zinc-900: #2a1f1b;
+  --color-zinc-950: #1f1613;
+  --color-rose-50: #fdf3ef;
+  --color-rose-100: #fae3da;
+  --color-rose-200: #f4cdbf;
+  --color-rose-300: #ecb49d;
+  --color-rose-400: #dc9478;
+  --color-rose-500: #c4755a;
+  --color-rose-600: #a95840;
+  --color-rose-700: #934833;
+  --color-rose-800: #743827;
+  --color-rose-900: #55291d;
+  --color-rose-950: #3a1d15;
+  --color-violet-50: var(--color-rose-50);
+  --color-violet-100: var(--color-rose-100);
+  --color-violet-200: var(--color-rose-200);
+  --color-violet-300: var(--color-rose-300);
+  --color-violet-400: var(--color-rose-400);
+  --color-violet-500: var(--color-rose-500);
+  --color-violet-600: var(--color-rose-600);
+  --color-violet-700: var(--color-rose-700);
+  --color-violet-800: var(--color-rose-800);
+  --color-violet-900: var(--color-rose-900);
+  --color-violet-950: var(--color-rose-950);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page);
+  color: var(--ink);
 }
 
-/* Tienda: acordeón nativo sin triángulo por defecto del navegador */
-.catalog-accordion-summary::-webkit-details-marker {
-  display: none;
+.tienda,
+.panel {
+  background: var(--page);
+  color: var(--ink);
 }
-.catalog-accordion-summary {
-  list-style: none;
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    padding: 0.5rem 1.125rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, opacity 0.15s, transform 0.1s;
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--primary) 86%, var(--copper));
+  }
+  .btn-quiet {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--tint);
+  }
+  .btn-wa {
+    background: var(--wa);
+    color: #fff;
+  }
+  .btn-wa:hover:not(:disabled) {
+    background: var(--wa-hover);
+  }
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.625rem;
+    background: var(--surface);
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .field::placeholder {
+    color: var(--muted);
+  }
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    padding: 0 1rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .chip:hover {
+    border-color: var(--line-strong);
+  }
+  .chip[aria-pressed='true'],
+  .chip[aria-current='page'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+  }
 }
 
 .scrollbar-none {
@@ -42,6 +203,14 @@ body {
   display: none;
 }
 
+/* Acordeón nativo sin triángulo por defecto (panel) */
+.catalog-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+.catalog-accordion-summary {
+  list-style: none;
+}
+
 /* Safe area (notch / home indicator) en móvil */
 .safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
@@ -50,5 +219,15 @@ body {
 @supports (width: 100dvw) {
   .wholesale-touch-target {
     min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

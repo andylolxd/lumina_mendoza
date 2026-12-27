@@ -39,3 +39,9 @@ export function formatDateTimeAr(value: string | Date): string {
 export function upperCategoryLabel(name: string): string {
   return name.trim().toLocaleUpperCase('es-AR')
 }
+
+/** «ARITOS» / «CADENA CON DIJE» → «Aritos» / «Cadena con dije». Solo para mostrar. */
+export function sentenceLabel(name: string): string {
+  const s = name.trim().toLocaleLowerCase('es-AR')
+  return s.charAt(0).toLocaleUpperCase('es-AR') + s.slice(1)
+}

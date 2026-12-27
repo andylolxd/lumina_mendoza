@@ -113,16 +113,16 @@ export function ProductImageLightbox({
 
   const overlayZ = portalToBody ? 'z-[200]' : 'z-[80]'
   const dialogClass = portalToBody
-    ? 'relative flex min-h-0 w-full max-w-md flex-col overflow-y-auto overflow-x-hidden rounded-2xl border border-rose-900/40 bg-zinc-950 shadow-2xl shadow-black/60 ring-1 ring-rose-950/30 [max-height:min(92vh,720px)] md:max-w-lg'
-    : 'relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl border border-rose-900/40 bg-zinc-950 shadow-2xl shadow-black/60 ring-1 ring-rose-950/30 [max-height:min(88vh,640px)] md:max-w-lg md:[zoom:0.8]'
+    ? 'relative flex min-h-0 w-full max-w-md flex-col overflow-y-auto overflow-x-hidden rounded-2xl border border-line bg-page text-ink shadow-2xl [max-height:min(92vh,720px)] md:max-w-lg'
+    : 'relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-page text-ink shadow-2xl [max-height:min(88vh,640px)] md:max-w-lg md:[zoom:0.8]'
 
   const imageFrameClass = portalToBody
-    ? 'relative mx-auto aspect-[4/3] w-full max-h-[min(50vh,280px)] max-w-[min(100%,360px)] overflow-visible rounded-lg bg-black/40 sm:max-h-[320px] sm:max-w-[400px]'
-    : 'relative mx-auto aspect-[4/3] w-full max-h-[min(42vw,220px)] max-w-[320px] overflow-hidden rounded-lg bg-black/40 sm:max-h-[240px] sm:max-w-[340px]'
+    ? 'relative mx-auto aspect-square w-full max-h-[52vh] overflow-visible rounded-lg bg-tint '
+    : 'relative mx-auto aspect-[4/3] w-full max-h-[min(42vw,220px)] max-w-[320px] overflow-hidden rounded-lg bg-tint sm:max-h-[240px] sm:max-w-[340px]'
 
   const overlay = (
     <div
-      className={`fixed inset-0 ${overlayZ} flex items-center justify-center bg-black/80 p-2 backdrop-blur-md sm:p-4`}
+      className={`fixed inset-0 ${overlayZ} flex items-center justify-center bg-[#140a08]/85 p-2 backdrop-blur-md sm:p-4`}
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -136,7 +136,7 @@ export function ProductImageLightbox({
       >
         <button
           type="button"
-          className="absolute right-1.5 top-1.5 z-10 rounded-full border border-zinc-600 bg-zinc-900/95 px-2 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800 hover:text-white sm:right-2 sm:top-2 sm:px-2.5 sm:text-sm"
+          className="absolute right-1.5 top-1.5 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-page text-lg text-ink transition hover:bg-tint"
           onClick={onClose}
           aria-label="Cerrar"
         >
@@ -147,7 +147,7 @@ export function ProductImageLightbox({
           <button
             type="button"
             disabled={downloading}
-            className="absolute left-1.5 top-1.5 z-10 rounded-full border border-zinc-600 bg-zinc-900/95 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:text-white disabled:opacity-60 sm:left-2 sm:top-2 sm:text-sm"
+            className="absolute left-1.5 top-1.5 z-10 min-h-11 rounded-full bg-page px-4 text-sm font-medium text-ink transition hover:bg-tint disabled:opacity-60 sm:left-2 sm:top-2 sm:text-sm"
             onClick={() => {
               setDownloading(true)
               void downloadProductImage(
@@ -161,8 +161,8 @@ export function ProductImageLightbox({
           </button>
         ) : null}
 
-        <div className="shrink-0 border-b border-zinc-800 bg-zinc-900">
-          <div className="relative mx-auto w-full px-2 pt-9 pb-1 sm:px-3 sm:pt-10">
+        <div className="shrink-0 border-b border-line bg-surface">
+          <div className="relative mx-auto w-full px-2 pb-2 pt-14 sm:px-3">
             <div className={imageFrameClass}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img key={src} src={src} alt="" className={mainImageClass} />
@@ -171,7 +171,7 @@ export function ProductImageLightbox({
                   <button
                     type="button"
                     aria-label="Foto anterior"
-                    className="absolute left-1 top-1/2 -translate-y-1/2 rounded-full border border-zinc-600/80 bg-black/55 px-2 py-1.5 text-base text-white backdrop-blur-sm transition hover:bg-black/75 sm:left-2 sm:px-2.5 sm:py-2 sm:text-lg"
+                    className="absolute left-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-[#1c1311]/80 text-2xl leading-none text-white transition hover:bg-[#1c1311] sm:left-2"
                     onClick={() => go(-1)}
                   >
                     ‹
@@ -179,7 +179,7 @@ export function ProductImageLightbox({
                   <button
                     type="button"
                     aria-label="Foto siguiente"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full border border-zinc-600/80 bg-black/55 px-2 py-1.5 text-base text-white backdrop-blur-sm transition hover:bg-black/75 sm:right-2 sm:px-2.5 sm:py-2 sm:text-lg"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-[#1c1311]/80 text-2xl leading-none text-white transition hover:bg-[#1c1311] sm:right-2"
                     onClick={() => go(1)}
                   >
                     ›
@@ -205,10 +205,10 @@ export function ProductImageLightbox({
                   aria-selected={i === index}
                   aria-label={`Ver foto ${i + 1} en grande`}
                   onClick={() => setIndex(i)}
-                  className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 bg-zinc-950 transition sm:h-14 sm:w-14 ${
+                  className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 bg-page transition sm:h-14 sm:w-14 ${
                     i === index
-                      ? 'border-rose-400 ring-2 ring-rose-500/40'
-                      : 'border-zinc-700 opacity-90 hover:border-zinc-500 hover:opacity-100'
+                      ? 'border-copper'
+                      : 'border-line opacity-80 hover:border-line-strong hover:opacity-100'
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -222,21 +222,21 @@ export function ProductImageLightbox({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-4 sm:px-4 sm:py-4">
           <h2
             id="product-lightbox-title"
-            className="pr-8 text-base font-semibold leading-snug text-rose-100 sm:text-lg"
+            className="pr-8 text-base font-semibold leading-snug text-ink sm:text-lg"
           >
             {payload.name}
           </h2>
           {payload.description ? (
-            <p className="mt-2 text-sm leading-relaxed text-zinc-300 sm:text-[0.9375rem]">
+            <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[0.9375rem]">
               {payload.description}
             </p>
           ) : null}
-          <p className="mt-3 text-lg font-semibold text-rose-300 sm:text-xl">
+          <p className="mt-3 text-lg font-semibold text-ink sm:text-xl">
             {formatMoneyArs(Number(payload.price))}
           </p>
           {urls.length > 1 ? (
-            <p className="mt-2 text-xs text-zinc-500">
-              {index + 1} / {urls.length} · tocá una miniatura o usá ← →
+            <p className="mt-2 text-[0.8125rem] text-muted">
+              {index + 1} / {urls.length} fotos
             </p>
           ) : null}
         </div>

@@ -77,14 +77,14 @@ export function SharedCartAcceptedClientNotify({
   }
 
   return (
-    <div className="mt-8 rounded-xl border border-green-800/50 bg-green-950/20 p-4">
-      <h3 className="text-sm font-semibold text-green-100">Avisar al cliente por WhatsApp</h3>
-      <p className="mt-1 text-xs text-green-200/80">
+    <div className="mt-8 rounded-xl border border-line bg-surface p-4">
+      <h3 className="text-sm font-semibold text-ink">Avisar al cliente por WhatsApp</h3>
+      <p className="mt-1 text-[0.8125rem] text-ink">
         Enviá la confirmación de venta aceptada con el detalle y el enlace al pedido.
       </p>
       <div className="mt-4 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
         <div className="sm:w-28">
-          <label htmlFor="wa-acc-country" className="block text-xs font-medium text-zinc-400">
+          <label htmlFor="wa-acc-country" className="block text-[0.8125rem] font-medium text-muted">
             Código país
           </label>
           <input
@@ -96,11 +96,11 @@ export function SharedCartAcceptedClientNotify({
             placeholder="549"
             value={country}
             onChange={(e) => setCountry(e.target.value.replace(/\D/g, ''))}
-            className="mt-1 w-full rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-2 text-center text-sm tabular-nums text-zinc-100"
+            className="field mt-1 text-center tabular-nums"
           />
         </div>
         <div className="min-w-0 flex-1">
-          <label htmlFor="wa-acc-local" className="block text-xs font-medium text-zinc-400">
+          <label htmlFor="wa-acc-local" className="block text-[0.8125rem] font-medium text-muted">
             Número (sin código país)
           </label>
           <input
@@ -112,14 +112,14 @@ export function SharedCartAcceptedClientNotify({
             placeholder="2615000000"
             value={local}
             onChange={(e) => setLocal(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-600 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="field mt-1"
           />
         </div>
       </div>
       <button
         type="button"
         onClick={openWhatsAppAccepted}
-        className="mt-4 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-500"
+        className="btn btn-wa mt-4"
       >
         Abrir WhatsApp — pedido aceptado
       </button>

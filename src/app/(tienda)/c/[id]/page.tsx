@@ -6,10 +6,7 @@ import { SharedCartAdminBar } from '@/components/shared-cart-admin-bar'
 import { SharedCartView, type SharedCartProductVisual } from '@/components/shared-cart-view'
 import type { SharedCartItem } from '@/app/api/carts/route'
 import { collectProductImagePaths } from '@/lib/product-images'
-import {
-  storeTiendaBackgroundLayerClassName,
-  storeTiendaFullBackgroundStyle,
-} from '@/lib/store-theme'
+import { formatDateTimeAr } from '@/lib/format'
 
 type CartStatus = 'pending' | 'accepted' | 'rejected'
 
@@ -60,6 +57,12 @@ export default async function SharedCartPage({
 
   const adminEmail = await getAdminEmailIfSession()
   const isAdmin = adminEmail != null
+  /** Las props de componentes cliente viajan en el HTML: sin sesión admin no se pasan datos internos. */
+  if (!isAdmin) {
+    acceptedBy = null
+    customerWhatsappE164 = null
+    adminNote = null
+  }
 
   const productIds = [...new Set(items.map((i) => i.product_id).filter(Boolean))]
   let productVisuals: SharedCartProductVisual[] = []
@@ -88,36 +91,46 @@ export default async function SharedCartPage({
   }
 
   return (
-    <div className="relative isolate min-h-screen text-zinc-100">
-      <div
-        className={storeTiendaBackgroundLayerClassName}
-        style={storeTiendaFullBackgroundStyle}
-        aria-hidden
-      />
-      <div className="relative z-10 px-4 py-10">
+    <div className="tienda min-h-dvh">
+      <header className="border-b border-line">
+        <div className="mx-auto flex h-16 max-w-[51rem] items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="font-display text-[1.375rem] font-semibold leading-none sm:text-2xl">
+            Lumina Mendoza
+          </Link>
+          <Link
+            href="/"
+            className="flex min-h-11 items-center text-[0.9375rem] font-medium underline-offset-4 hover:underline"
+          >
+            Ver catálogo
+          </Link>
+        </div>
+      </header>
+      <main className="px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <div className="mx-auto max-w-3xl">
-          <p className="mb-4 text-center text-sm text-white">
-            Lumina Mendoza — carrito compartido
-          </p>
           {err ? (
-            <p className="text-center text-zinc-400">No se encontró este carrito.</p>
+            <div className="py-16 text-center">
+              <h1 className="font-display text-3xl font-semibold">No encontramos este pedido</h1>
+              <p className="mt-2 text-muted">Revisá que el enlace esté completo.</p>
+              <Link href="/" className="btn btn-primary mt-6">
+                Ir al catálogo
+              </Link>
+            </div>
           ) : (
             <>
-              <div
-                className={`mb-6 rounded-lg border px-3 py-2 text-center text-sm ${
-                  status === 'pending'
-                    ? 'border-amber-800/50 bg-amber-950/25 text-amber-100'
-                    : status === 'accepted'
-                      ? 'border-green-800/50 bg-green-950/20 text-green-100'
-                      : 'border-zinc-700 bg-zinc-900/50 text-zinc-400'
-                }`}
-              >
+              <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
                 {status === 'pending'
-                  ? 'Pedido pendiente: el stock se descuenta cuando el local acepta la venta.'
+                  ? 'Pedido pendiente'
                   : status === 'accepted'
-                    ? `Venta aceptada${acceptedAt ? ` el ${new Date(acceptedAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}${acceptedBy ? ` · ${acceptedBy}` : ''}.`
+                    ? 'Pedido confirmado'
+                    : 'Pedido cancelado'}
+              </h1>
+              <p className="mb-7 mt-2 text-[1.0625rem] text-muted">
+                {status === 'pending'
+                  ? 'Te confirmamos la disponibilidad por WhatsApp.'
+                  : status === 'accepted'
+                    ? `Venta aceptada${acceptedAt ? ` el ${formatDateTimeAr(acceptedAt)}` : ''}${acceptedBy ? ` · ${acceptedBy}` : ''}.`
                     : 'Este pedido fue rechazado o cancelado.'}
-              </div>
+              </p>
 
               <SharedCartView
                 cartId={id}
@@ -132,14 +145,14 @@ export default async function SharedCartPage({
                     {isAdmin ? (
                       <Link
                         href="/admin/pedidos"
-                        className="text-sm font-medium text-zinc-100 underline decoration-zinc-400/80 underline-offset-2 hover:decoration-zinc-100"
+                        className="flex min-h-11 items-center font-medium text-copper underline underline-offset-4"
                       >
                         Ir a Pedidos (panel)
                       </Link>
                     ) : null}
                     <Link
                       href="/"
-                      className="text-sm font-medium text-zinc-100 underline decoration-zinc-400/80 underline-offset-2 hover:decoration-zinc-100"
+                      className="flex min-h-11 items-center font-medium text-copper underline underline-offset-4"
                     >
                       Volver al catálogo
                     </Link>
@@ -159,7 +172,7 @@ export default async function SharedCartPage({
             </>
           )}
         </div>
-      </div>
+      </main>
     </div>
   )
 }

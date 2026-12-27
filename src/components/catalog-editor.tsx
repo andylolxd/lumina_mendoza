@@ -103,24 +103,24 @@ const catalogDeleteBtnClass =
   'rounded-lg border-2 border-red-500/60 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-red-200 shadow-sm transition hover:border-red-400 hover:bg-zinc-800 hover:text-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 active:scale-[0.98]'
 
 const catalogDeleteBtnClassCompact =
-  'rounded-lg border-2 border-red-500/60 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-red-200 shadow-sm transition hover:border-red-400 hover:bg-zinc-800 hover:text-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 active:scale-[0.98]'
+  'rounded-lg border-2 border-red-500/60 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-red-200 shadow-sm transition hover:border-red-400 hover:bg-zinc-800 hover:text-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 active:scale-[0.98]'
 
 /** Mismo borde que eliminar; fondo gris oscuro. */
 const catalogSaveBtnClassCompact =
-  'rounded-lg border-2 border-red-500/60 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-100 shadow-sm transition hover:border-red-400 hover:bg-zinc-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 active:scale-[0.98]'
+  'rounded-lg border border-line-strong bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-100 shadow-sm transition hover:border-copper hover:bg-zinc-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-copper active:scale-[0.98]'
 
 function getCatalogProductSaveBtnClass(enabled: boolean) {
   return enabled
-    ? 'rounded-lg border-2 border-amber-400 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-amber-100 shadow-sm transition hover:border-amber-300 hover:bg-zinc-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/45 active:scale-[0.98] disabled:opacity-50'
-    : 'rounded-lg border-2 border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-500 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60'
+    ? 'rounded-lg border-2 border-amber-400 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-amber-100 shadow-sm transition hover:border-amber-300 hover:bg-zinc-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/45 active:scale-[0.98] disabled:opacity-50'
+    : 'rounded-lg border-2 border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-500 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60'
 }
 
 /** Plegado de producto en catálogo: botón rectangular compacto (misma línea que el panel). */
 const catalogProductSummarySquareClass =
-  'catalog-accordion-summary inline-flex h-10 min-w-[5.25rem] max-w-[7.5rem] w-auto shrink-0 cursor-pointer list-none flex-col items-center justify-center gap-0.5 rounded border-2 border-red-500/70 bg-zinc-900 px-1.5 py-1 text-center shadow-sm transition hover:border-red-400 hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/55 active:scale-[0.98] group-open:border-red-400 group-open:bg-zinc-900'
+  'catalog-accordion-summary inline-flex h-10 min-w-[5.25rem] max-w-[7.5rem] w-auto shrink-0 cursor-pointer list-none flex-col items-center justify-center gap-0.5 rounded border border-line-strong bg-zinc-900 px-1.5 py-1 text-center shadow-sm transition hover:border-copper hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-copper active:scale-[0.98] group-open:border-red-400 group-open:bg-zinc-900'
 
 const catalogProductSummaryWithStockClass =
-  'catalog-accordion-summary inline-flex h-auto min-h-10 min-w-[5.25rem] max-w-[min(100%,14rem)] w-auto shrink-0 cursor-pointer list-none flex-row items-center justify-start gap-2 rounded border-2 border-red-500/70 bg-zinc-900 px-2 py-1.5 text-left shadow-sm transition hover:border-red-400 hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/55 active:scale-[0.98] group-open:border-red-400 group-open:bg-zinc-900 sm:max-w-[16rem]'
+  'catalog-accordion-summary inline-flex h-auto min-h-10 min-w-[5.25rem] max-w-[min(100%,14rem)] w-auto shrink-0 cursor-pointer list-none flex-row items-center justify-start gap-2 rounded border border-line-strong bg-zinc-900 px-2 py-1.5 text-left shadow-sm transition hover:border-copper hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-copper active:scale-[0.98] group-open:border-red-400 group-open:bg-zinc-900 sm:max-w-[16rem]'
 
 function catalogProductStockUnits(p: ProductRow): number {
   const variants = p.variants ?? []
@@ -280,7 +280,7 @@ function CatalogRubroNameHeader({
             </button>
             <button
               type="button"
-              className="rounded-lg border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-white shadow-sm transition hover:bg-zinc-800"
+              className="rounded-lg border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-zinc-800"
               disabled={busy}
               onClick={(e) => {
                 e.stopPropagation()
@@ -1069,20 +1069,20 @@ export function CatalogEditor({ initial }: { initial: CategoryRow[] }) {
           role="status"
           aria-label="Resumen de valor del catálogo"
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-200/90">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-200/90">
             Valor del catálogo (productos activos en tienda)
           </p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-zinc-50 sm:text-xl">
             {formatMoneyArs(catalogTotals.stockValue)}
           </p>
-          <p className="mt-1 text-[11px] leading-snug text-zinc-400">
+          <p className="mt-1 text-xs leading-snug text-zinc-400">
             Precio de lista × stock:{' '}
             <span className="font-medium text-zinc-300">{catalogTotals.unitCount}</span> unidad
             {catalogTotals.unitCount === 1 ? '' : 'es'} en{' '}
             <span className="font-medium text-zinc-300">{catalogTotals.productCount}</span> producto
             {catalogTotals.productCount === 1 ? '' : 's'}
           </p>
-          <p className="mt-1.5 text-[10px] text-zinc-500">
+          <p className="mt-1.5 text-xs text-zinc-500">
             Suma de precios (1 por producto, sin stock):{' '}
             <span className="tabular-nums text-zinc-400">
               {formatMoneyArs(catalogTotals.catalogPriceSum)}
@@ -1203,7 +1203,7 @@ function CategorySection({
         open={open}
         onToggleOpen={() => toggleSectionExpanded(setOpen, bulkLockRef, onUserExpandedSection)}
         statsWhenCollapsed={
-          <span className="shrink-0 whitespace-nowrap text-[10px] text-white">
+          <span className="shrink-0 whitespace-nowrap text-xs text-white">
             {subs} sub. · {products} prod.
           </span>
         }
@@ -1323,7 +1323,7 @@ function SubcategorySection({
         open={open}
         onToggleOpen={() => toggleSectionExpanded(setOpen, bulkLockRef, onUserExpandedSection)}
         statsWhenCollapsed={
-          <span className="shrink-0 whitespace-nowrap text-[10px] text-white">
+          <span className="shrink-0 whitespace-nowrap text-xs text-white">
             {nProducts} prod. · {nSubsubs} sub-sub
           </span>
         }
@@ -1348,7 +1348,7 @@ function SubcategorySection({
 
           {requireNumericSize ? null : (
             <>
-              <p className="mt-3 text-[10px] font-medium uppercase tracking-wide text-white">
+              <p className="mt-3 text-xs font-medium uppercase tracking-wide text-white">
                 Productos en esta subcategoría
               </p>
               <ProductAddForm disabled={busy} onAdd={(f) => onAddProduct(null, f)} />
@@ -1444,7 +1444,7 @@ function SubsubSection({
         open={open}
         onToggleOpen={() => toggleSectionExpanded(setOpen, bulkLockRef, onUserExpandedSection)}
         statsWhenCollapsed={
-          <span className="shrink-0 whitespace-nowrap text-[10px] text-white">{nProducts} prod.</span>
+          <span className="shrink-0 whitespace-nowrap text-xs text-white">{nProducts} prod.</span>
         }
         name={node.name}
         onRename={(n) => renameSubsubcategoria(node.id, n)}
@@ -1459,7 +1459,7 @@ function SubsubSection({
         toggleSectionKind="sub-subcategoría"
         chevronBoxClass="border border-zinc-600 bg-zinc-900 p-1.5 text-white"
         titleClassName="text-sm font-medium tracking-wide text-rose-200/90"
-        titleSuffix={<span className="shrink-0 text-[10px] font-normal text-white">(sub-sub)</span>}
+        titleSuffix={<span className="shrink-0 text-xs font-normal text-white">(sub-sub)</span>}
         deleteAriaLabel="Eliminar sub-subcategoría"
       />
       {open ? (
@@ -1789,7 +1789,7 @@ function ProductCatalogRow({
   return (
     <li className="list-none">
       <details
-        className="group grid grid-cols-1 gap-2 rounded-lg border border-zinc-800/90 bg-zinc-950/25 p-2 open:border-red-500/45 sm:grid-cols-[auto,minmax(0,1fr)] sm:items-start sm:gap-3 sm:p-3"
+        className="group grid grid-cols-1 gap-2 rounded-lg border border-zinc-800/90 bg-zinc-950/25 p-2 open:border-line-strong sm:grid-cols-[auto,minmax(0,1fr)] sm:items-start sm:gap-3 sm:p-3"
         onToggle={(e) => {
           if (e.currentTarget.open) setImagesEpoch((n) => n + 1)
         }}
@@ -1804,15 +1804,15 @@ function ProductCatalogRow({
           <span
             className={
               showProductStockLabels
-                ? 'min-w-0 flex-1 break-words text-[9px] font-semibold leading-tight text-zinc-100 line-clamp-2'
-                : 'line-clamp-2 max-h-[2.5rem] w-full break-words text-[9px] font-semibold leading-tight text-zinc-100'
+                ? 'min-w-0 flex-1 break-words text-xs font-semibold leading-tight text-zinc-100 line-clamp-2'
+                : 'line-clamp-2 max-h-[2.5rem] w-full break-words text-xs font-semibold leading-tight text-zinc-100'
             }
           >
             {p.name}
           </span>
           {showProductStockLabels ? (
             <span
-              className="shrink-0 rounded border border-amber-500/45 bg-zinc-950 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none text-amber-200"
+              className="shrink-0 rounded border border-amber-500/45 bg-zinc-950 px-1.5 py-0.5 text-xs font-semibold tabular-nums leading-none text-amber-200"
               title={hasVariants ? 'Stock total (suma de talles)' : 'Stock del producto'}
             >
               Stock {stockUnits}
@@ -1862,7 +1862,7 @@ function ProductCatalogRow({
                 ) : null}
               </div>
               {hasVariants ? (
-                <p className="text-[10px] leading-snug text-amber-200/85">
+                <p className="text-xs leading-snug text-amber-200/85">
                   Hay talles: en la tienda el comprador elige talle y el stock es el de cada fila (el número en «Stock» arriba no se
                   usa en la vitrina).
                 </p>
@@ -1880,10 +1880,10 @@ function ProductCatalogRow({
                 </button>
               </div>
               <div className="rounded border border-zinc-800/80 bg-zinc-950/30 p-2">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-white">Talles (anillos, etc.)</p>
-                <table className="mt-1 w-full max-w-md text-left text-[11px] text-zinc-300">
+                <p className="text-xs font-medium uppercase tracking-wide text-white">Talles (anillos, etc.)</p>
+                <table className="mt-1 w-full max-w-md text-left text-xs text-zinc-300">
                   <thead>
-                    <tr className="text-[10px] uppercase text-white">
+                    <tr className="text-xs uppercase text-white">
                       <th className="pb-0.5 font-medium">Talle</th>
                       <th className="pb-0.5 font-medium">Stock</th>
                       <th className="pb-0.5 font-medium">Estado</th>
@@ -1929,10 +1929,10 @@ function ProductCatalogRow({
                             type="button"
                             className={
                               v.stock_quantity < 1
-                                ? 'rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400 opacity-60'
+                                ? 'rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-400 opacity-60'
                                 : v.active
-                                  ? 'rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-100 hover:bg-zinc-800'
-                                  : 'rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800'
+                                  ? 'rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-100 hover:bg-zinc-800'
+                                  : 'rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800'
                             }
                             disabled={busy || v.stock_quantity < 1}
                             onClick={() => updateDraftVariant(v.id, { active: !v.active })}
@@ -1952,7 +1952,7 @@ function ProductCatalogRow({
                   </tbody>
                 </table>
                 <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-zinc-800/60 pt-2">
-                  <label className="text-[10px] text-white">
+                  <label className="text-xs text-white">
                     Nuevo talle
                     <input
                       value={newTalle}
@@ -1966,7 +1966,7 @@ function ProductCatalogRow({
                       disabled={busy}
                     />
                   </label>
-                  <label className="text-[10px] text-white">
+                  <label className="text-xs text-white">
                     Stock
                     <input
                       type="number"
@@ -1989,7 +1989,7 @@ function ProductCatalogRow({
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-white">
+                <p className="text-xs font-medium uppercase tracking-wide text-white">
                   Fotos · principal primero en la tienda (se aplican al pulsar Guardar)
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2006,7 +2006,7 @@ function ProductCatalogRow({
                   />
                   <label
                     htmlFor={`product-image-${p.id}`}
-                    className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm transition hover:border-zinc-500 hover:bg-zinc-800 active:scale-[0.98]"
+                    className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg border border-zinc-600 bg-zinc-900 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white shadow-sm transition hover:border-zinc-500 hover:bg-zinc-800 active:scale-[0.98]"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -2032,14 +2032,14 @@ function ProductCatalogRow({
                   />
                   <label
                     htmlFor={`product-gallery-${p.id}`}
-                    className="inline-flex cursor-pointer select-none items-center gap-1 rounded-lg border border-zinc-500 bg-zinc-900 px-2.5 py-1 text-[10px] font-medium text-white transition hover:border-zinc-400 hover:bg-zinc-800"
+                    className="inline-flex cursor-pointer select-none items-center gap-1 rounded-lg border border-zinc-500 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white transition hover:border-zinc-400 hover:bg-zinc-800"
                   >
                     + Otra foto
                   </label>
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="relative inline-block">
-                    <span className="absolute -bottom-0.5 left-0.5 rounded bg-zinc-800 px-1 text-[8px] font-semibold text-zinc-100">
+                    <span className="absolute -bottom-0.5 left-0.5 rounded bg-zinc-800 px-1 text-xs font-semibold text-zinc-100">
                       Principal
                     </span>
                     {mainThumbSrc ? (
@@ -2052,7 +2052,7 @@ function ProductCatalogRow({
                         className="h-14 w-14 rounded border border-rose-800/50 object-contain bg-zinc-900"
                       />
                     ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded border border-dashed border-zinc-700 text-[9px] text-zinc-600">
+                      <div className="flex h-14 w-14 items-center justify-center rounded border border-dashed border-zinc-700 text-xs text-zinc-600">
                         —
                       </div>
                     )}
@@ -2061,7 +2061,7 @@ function ProductCatalogRow({
                     <div key={pg.url} className="relative inline-block">
                       <button
                         type="button"
-                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-600 bg-zinc-900 text-[10px] leading-none text-white shadow hover:bg-zinc-800"
+                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-600 bg-zinc-900 text-xs leading-none text-white shadow hover:bg-zinc-800"
                         aria-label="Descartar foto nueva"
                         onClick={() => removePendingGalleryAt(i)}
                       >
@@ -2085,7 +2085,7 @@ function ProductCatalogRow({
                       <div key={path} className="relative inline-block">
                         <button
                           type="button"
-                          className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-600 bg-zinc-900 text-[10px] leading-none text-white shadow hover:bg-zinc-800 hover:text-white"
+                          className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-600 bg-zinc-900 text-xs leading-none text-white shadow hover:bg-zinc-800 hover:text-white"
                           aria-label="Quitar foto de galería (al guardar)"
                           onClick={() => removeLocalGalleryPath(path)}
                         >
@@ -2216,7 +2216,7 @@ function SubcategoryForm({
       }}
     >
       {hint ? (
-        <label htmlFor={inputId} className="w-full cursor-pointer text-[10px] text-white">
+        <label htmlFor={inputId} className="w-full cursor-pointer text-xs text-white">
           {hint}
         </label>
       ) : (

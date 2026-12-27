@@ -8,7 +8,7 @@ export function LogoutButton() {
   return (
     <button
       type="button"
-      className="rounded-lg border border-rose-900/45 bg-rose-950/25 px-3 py-2 text-sm font-medium text-rose-100 shadow-sm shadow-black/10 transition hover:border-rose-700/50 hover:bg-rose-900/40"
+      className="flex min-h-11 items-center px-2 text-[0.9375rem] font-medium text-muted transition-colors hover:text-ink"
       onClick={async () => {
         const sb = createClient()
         await sb.auth.signOut()

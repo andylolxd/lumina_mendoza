@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { WholesaleProductRow } from '@/types/wholesale'
+import type { PublicWholesaleProduct, WholesaleProductRow } from '@/types/wholesale'
 import type { WholesaleSort } from '@/lib/wholesale-tags'
 import { WHOLESALE_COLOR_FILTERS, WHOLESALE_MATERIAL_FILTERS } from '@/lib/wholesale-tags'
 
@@ -168,40 +168,72 @@ export async function fetchWholesaleFacets(
   }
 }
 
-export async function fetchWholesaleProductsPage(
+type WholesalePageOptions = {
+  categoryNames?: string[]
+  categoryName?: string
+  search?: string
+  color?: string
+  material?: string
+  priceMin?: number
+  priceMax?: number
+  sort?: WholesaleSort
+  offset?: number
+  limit?: number
+  includeInactive?: boolean
+  featuredOnly?: boolean
+}
+
+async function queryWholesalePage(
   supabase: SupabaseClient,
-  opts: {
-    categoryNames?: string[]
-    categoryName?: string
-    search?: string
-    color?: string
-    material?: string
-    priceMin?: number
-    priceMax?: number
-    sort?: WholesaleSort
-    offset?: number
-    limit?: number
-    includeInactive?: boolean
-    featuredOnly?: boolean
-  },
-): Promise<{ items: WholesaleProductRow[]; total: number }> {
+  columns: string,
+  opts: WholesalePageOptions,
+): Promise<{ rows: Record<string, unknown>[]; total: number }> {
   const offset = Math.max(0, opts.offset ?? 0)
   const limit = Math.min(48, Math.max(1, opts.limit ?? 12))
   const sort = opts.sort ?? 'name_asc'
   const featuredOnly = opts.featuredOnly ?? sort === 'featured'
 
   let q = applyProductFilters(
-    supabase.from('wholesale_products').select('*', { count: 'exact' }),
+    supabase.from('wholesale_products').select(columns, { count: 'exact' }),
     { ...opts, featuredOnly },
   )
   q = applySort(q, sort)
 
   const { data, error, count } = await q.range(offset, offset + limit - 1)
   if (error) throw error
+  return { rows: data ?? [], total: count ?? 0 }
+}
 
+/** Solo admin: incluye costo, margen y proveedor. Usar con service role. */
+export async function fetchWholesaleProductsPage(
+  supabase: SupabaseClient,
+  opts: WholesalePageOptions,
+): Promise<{ items: WholesaleProductRow[]; total: number }> {
+  const { rows, total } = await queryWholesalePage(supabase, '*', opts)
+  return { items: rows.map(mapRow), total }
+}
+
+const PUBLIC_WHOLESALE_COLUMNS =
+  'id, name, category_name, sell_price, image_path, color_tags, material_tags, featured'
+
+/** Vitrina pública: nunca pide ni devuelve costo, margen o proveedor. */
+export async function fetchPublicWholesaleProductsPage(
+  supabase: SupabaseClient,
+  opts: Omit<WholesalePageOptions, 'includeInactive'>,
+): Promise<{ items: PublicWholesaleProduct[]; total: number }> {
+  const { rows, total } = await queryWholesalePage(supabase, PUBLIC_WHOLESALE_COLUMNS, opts)
   return {
-    items: (data ?? []).map((r: Record<string, unknown>) => mapRow(r)),
-    total: count ?? 0,
+    items: rows.map((r) => ({
+      id: String(r.id),
+      name: String(r.name),
+      category_name: String(r.category_name ?? ''),
+      sell_price: Number(r.sell_price),
+      image_path: (r.image_path as string | null) ?? null,
+      color_tags: Array.isArray(r.color_tags) ? (r.color_tags as string[]) : [],
+      material_tags: Array.isArray(r.material_tags) ? (r.material_tags as string[]) : [],
+      featured: Boolean(r.featured),
+    })),
+    total,
   }
 }
 

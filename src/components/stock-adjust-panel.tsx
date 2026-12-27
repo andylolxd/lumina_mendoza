@@ -43,7 +43,7 @@ const chevron = () => (
 )
 
 const storeAccordionCountBadgeBase =
-  'inline-flex min-h-[1.375rem] min-w-[1.375rem] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums leading-none'
+  'inline-flex min-h-[1.375rem] min-w-[1.375rem] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums leading-none'
 const storeAccordionCountCategory = `${storeAccordionCountBadgeBase} border-rose-800/55 bg-rose-950/70 text-rose-50 shadow-sm shadow-black/20`
 const storeAccordionCountSub = `${storeAccordionCountBadgeBase} border-zinc-500/75 bg-zinc-950/85 text-zinc-100 shadow-sm shadow-black/15`
 const storeAccordionCountSubsub = `${storeAccordionCountBadgeBase} border-rose-800/55 bg-black/35 text-rose-50 shadow-sm shadow-rose-950/20`
@@ -109,9 +109,9 @@ function StockVariantAdjustRow({
       <div className="min-w-0">
         <span className="text-sm font-medium text-rose-100">Talle {sizeLabel}</span>
         {missing ? (
-          <p className="text-[11px] text-amber-300/90">Falta en la ficha (sin cargar)</p>
+          <p className="text-xs text-amber-300/90">Falta en la ficha (sin cargar)</p>
         ) : null}
-        <p className="text-[11px] text-zinc-400">
+        <p className="text-xs text-zinc-400">
           Stock: <span className="font-semibold text-rose-200">{baseStock}</span>
           {delta !== 0 ? (
             <>
@@ -190,9 +190,9 @@ function StockAdjustCard({
         <article className="overflow-visible rounded-lg border border-rose-800/45 bg-zinc-950/25 p-2 shadow-sm ring-1 ring-rose-900/30 sm:p-3">
           <div className="min-w-0 rounded-lg border border-zinc-800/60 bg-zinc-900/45 p-3">
             <h3 className="text-sm font-medium leading-snug text-zinc-100">{product.name}</h3>
-            <p className="text-[10px] text-zinc-500">{pathLabel}</p>
+            <p className="text-xs text-zinc-500">{pathLabel}</p>
             <p className="mt-1 text-xs text-zinc-400">{formatMoneyArs(Number(product.price))}</p>
-            <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-rose-300/90">
+            <p className="mt-3 text-xs font-medium uppercase tracking-wide text-rose-300/90">
               Talles sin stock (15–22)
             </p>
             <ul className="mt-2 list-none space-y-2">
@@ -225,9 +225,9 @@ function StockAdjustCard({
         <article className="overflow-visible rounded-lg border border-rose-800/45 bg-zinc-950/25 p-2 shadow-sm ring-1 ring-rose-900/30 sm:p-3">
           <div className="min-w-0 rounded-lg border border-zinc-800/60 bg-zinc-900/45 p-3">
             <h3 className="text-sm font-medium leading-snug text-zinc-100">{product.name}</h3>
-            <p className="text-[10px] text-zinc-500">{pathLabel}</p>
+            <p className="text-xs text-zinc-500">{pathLabel}</p>
             <p className="mt-1 text-xs text-zinc-400">{formatMoneyArs(Number(product.price))}</p>
-            <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-rose-300/90">
+            <p className="mt-3 text-xs font-medium uppercase tracking-wide text-rose-300/90">
               Talles sin stock
             </p>
             <ul className="mt-2 list-none space-y-2">
@@ -251,7 +251,7 @@ function StockAdjustCard({
     <article className="overflow-visible rounded-lg border border-emerald-800/40 bg-zinc-950/25 p-2 shadow-sm ring-1 ring-emerald-900/25 sm:p-3">
       <div className="min-w-0 rounded-lg border border-zinc-800/60 bg-zinc-900/45 p-3">
         <h3 className="mb-1 text-sm font-medium leading-snug text-zinc-100">{product.name}</h3>
-        <p className="text-[10px] text-zinc-500">{pathLabel}</p>
+        <p className="text-xs text-zinc-500">{pathLabel}</p>
         <p className="mt-1 text-xs text-zinc-400">{formatMoneyArs(Number(product.price))}</p>
         <div className="mt-2 flex gap-3">
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-zinc-800">
@@ -265,7 +265,7 @@ function StockAdjustCard({
                 className="h-full w-full object-contain"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-[9px] text-zinc-600">
+              <div className="flex h-full w-full items-center justify-center text-xs text-zinc-600">
                 sin foto
               </div>
             )}
@@ -390,7 +390,7 @@ function StockInventoryTree({
             summary={
             <summary className={summaryCategory}>
               <span className="min-w-0 text-left">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/90">
+                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-300/90">
                   Categoría
                 </span>
                 <span className="mt-0.5 block truncate text-base font-semibold text-emerald-50">
@@ -420,7 +420,7 @@ function StockInventoryTree({
                     summary={
                     <summary className={summarySub}>
                       <span className="min-w-0 text-left">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
                           Subcategoría
                         </span>
                         <span className="mt-0.5 block truncate text-sm font-medium text-zinc-100">
@@ -470,7 +470,7 @@ function StockInventoryTree({
                                 summary={
                                 <summary className={summarySubsub}>
                                   <span className="min-w-0 text-left">
-                                    <span className="text-[9px] font-semibold uppercase tracking-wide text-emerald-400/85">
+                                    <span className="text-xs font-semibold uppercase tracking-wide text-emerald-400/85">
                                       Sub-sub
                                     </span>
                                     <span className="mt-0.5 block truncate text-xs font-medium text-emerald-100">

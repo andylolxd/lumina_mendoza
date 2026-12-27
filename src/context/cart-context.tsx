@@ -5,9 +5,10 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
+import { cartStorage } from '@/context/cart-storage'
 
 export type CartLine = {
   productId: string
@@ -59,7 +60,11 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null)
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>([])
+  const lines = useSyncExternalStore(
+    cartStorage.subscribe,
+    cartStorage.getSnapshot,
+    cartStorage.getServerSnapshot,
+  )
 
   const addLine = useCallback(
     (p: {
@@ -74,7 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       categoryName: string
       categorySortOrder: number
     }) => {
-      setLines((prev) => {
+      cartStorage.update((prev) => {
         const i = prev.findIndex((l) => lineMatch(l, p))
         if (i === -1) {
           return [
@@ -112,11 +117,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   )
 
   const removeLine = useCallback((productId: string, variantId: string | null) => {
-    setLines((prev) => prev.filter((l) => !lineMatch(l, { productId, variantId })))
+    cartStorage.update((prev) => prev.filter((l) => !lineMatch(l, { productId, variantId })))
   }, [])
 
   const setQty = useCallback((productId: string, variantId: string | null, quantity: number) => {
-    setLines((prev) =>
+    cartStorage.update((prev) =>
       prev
         .map((l) =>
           lineMatch(l, { productId, variantId })
@@ -127,7 +132,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
-  const clear = useCallback(() => setLines([]), [])
+  const clear = useCallback(() => cartStorage.update(() => []), [])
 
   const subtotal = useMemo(
     () => lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0),

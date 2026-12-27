@@ -1,9 +1,12 @@
+import { connection } from 'next/server'
 import { Storefront } from '@/components/storefront'
 import { fetchCategoriesWithNested } from '@/lib/fetch-catalog'
 import { createClient } from '@/lib/supabase/server'
 import type { CategoryRow } from '@/types/catalog'
 
 export default async function HomePage() {
+  // Depende de la sesión y del stock: se arma en cada visita. Va fuera del try para que Next lo detecte al compilar.
+  await connection()
   let categories: CategoryRow[] = []
   let isAdminSession = false
   try {

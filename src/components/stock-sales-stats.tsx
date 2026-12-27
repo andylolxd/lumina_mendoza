@@ -244,7 +244,7 @@ export function StockSalesStats({
   }
 
   const presetRangeBtnClass =
-    'rounded border border-zinc-500/60 bg-zinc-500/85 px-2 py-1 text-xs text-white shadow-sm hover:bg-zinc-400/90'
+    'rounded border border-zinc-600 bg-zinc-800 px-2.5 py-1.5 text-xs text-white hover:bg-zinc-700'
 
   return (
     <section className={`${storeCatalogFrameSubClass} p-4`}>
@@ -258,7 +258,7 @@ export function StockSalesStats({
         <div>
           <label
             htmlFor="stock-stats-from"
-            className="block text-[10px] font-medium uppercase text-white"
+            className="block text-xs font-medium uppercase text-white"
           >
             Desde
           </label>
@@ -274,7 +274,7 @@ export function StockSalesStats({
         <div>
           <label
             htmlFor="stock-stats-to"
-            className="block text-[10px] font-medium uppercase text-white"
+            className="block text-xs font-medium uppercase text-white"
           >
             Hasta
           </label>
@@ -298,7 +298,7 @@ export function StockSalesStats({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <span className="w-full text-[10px] font-medium uppercase text-white">Rango rápido</span>
+        <span className="w-full text-xs font-medium uppercase text-white">Rango rápido</span>
         <button type="button" onClick={setPresetToday} className={presetRangeBtnClass}>
           Hoy
         </button>
@@ -319,18 +319,18 @@ export function StockSalesStats({
 
       <div className="mt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-medium uppercase text-white">Días de semana</span>
+          <span className="text-xs font-medium uppercase text-white">Días de semana</span>
           <button
             type="button"
             onClick={selectAllWeekdays}
-            className="text-[11px] text-white underline-offset-2 hover:underline"
+            className="text-xs text-white underline-offset-2 hover:underline"
           >
             Todos
           </button>
           <button
             type="button"
             onClick={selectOnlyWeekend}
-            className="text-[11px] text-white underline-offset-2 hover:underline"
+            className="text-xs text-white underline-offset-2 hover:underline"
           >
             Solo sáb y dom
           </button>
@@ -359,14 +359,14 @@ export function StockSalesStats({
           ))}
         </div>
         {!allWeekdaysOn ? (
-          <p className="mt-1 text-[11px] text-white">
+          <p className="mt-1 text-xs text-white">
             Solo se cuentan ventas cuya fecha cae en los días marcados.
           </p>
         ) : null}
       </div>
 
       <div className="mt-4">
-        <label htmlFor="stats-admin" className="block text-[10px] font-medium uppercase text-white">
+        <label htmlFor="stats-admin" className="block text-xs font-medium uppercase text-white">
           Vendedor (admin)
         </label>
         <select
@@ -406,25 +406,25 @@ export function StockSalesStats({
         <div className="space-y-4 p-3">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-              <div className="text-[10px] uppercase text-white">Ventas (registros)</div>
+              <div className="text-xs uppercase text-white">Ventas (registros)</div>
               <div className="mt-1 text-2xl font-semibold text-zinc-100">{stats.saleCount}</div>
             </div>
             <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-              <div className="text-[10px] uppercase text-white">Total $</div>
+              <div className="text-xs uppercase text-white">Total $</div>
               <div className="mt-1 text-xl font-semibold text-violet-200">
                 {formatMoneyArs(stats.totalMoney)}
               </div>
             </div>
             <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-              <div className="text-[10px] uppercase text-white">Unidades (líneas)</div>
+              <div className="text-xs uppercase text-white">Unidades (líneas)</div>
               <div className="mt-1 text-2xl font-semibold text-zinc-100">{stats.lineCount}</div>
             </div>
             <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-              <div className="text-[10px] uppercase text-white">Sáb + dom (en filtros)</div>
+              <div className="text-xs uppercase text-white">Sáb + dom (en filtros)</div>
               <div className="mt-1 text-lg font-semibold text-emerald-200">
                 {formatMoneyArs(stats.sumSatSunOnly)}
               </div>
-              <div className="mt-0.5 text-[10px] text-white">
+              <div className="mt-0.5 text-xs text-white">
                 Suma de ventas en sábado y domingo (respeta rango, toggles de día y filtro de admin).
               </div>
             </div>
