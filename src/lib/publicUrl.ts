@@ -61,8 +61,8 @@ export function getProductImageUrl(
   return `${base}/storage/v1/render/image/public/${PRODUCT_IMAGES_BUCKET}/${encodeURI(imagePath)}?${params}`
 }
 
-/** Dominio público en enlaces compartidos (WhatsApp, etc.). */
-export const CANONICAL_APP_ORIGIN = 'https://luminamendoza.shop'
+/** Dominio público. Con www: el dominio sin www redirige acá, y una URL canónica no debe redirigir. */
+export const CANONICAL_APP_ORIGIN = 'https://www.luminamendoza.shop'
 
 export function appBaseUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '')

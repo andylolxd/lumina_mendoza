@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAdminEmailIfSession } from '@/lib/admin-optional'
 import Link from 'next/link'
@@ -14,6 +15,9 @@ function normalizeStatus(s: string | null | undefined): CartStatus {
   if (s === 'accepted' || s === 'rejected') return s
   return 'pending'
 }
+
+/** Pedidos de clientes: fuera de los buscadores. */
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 export default async function SharedCartPage({
   params,

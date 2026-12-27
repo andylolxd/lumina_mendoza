@@ -16,6 +16,7 @@ import { useCart } from '@/context/cart-context'
 import { formatMoneyArs, sentenceLabel } from '@/lib/format'
 import { collectProductImagePaths } from '@/lib/product-images'
 import { getProductImageUrl } from '@/lib/publicUrl'
+import { categoryHeadline, categoryPath, normalizeText, slugify } from '@/lib/store-categories'
 import { isCategoryHiddenOnStorefront } from '@/lib/store-hidden-categories'
 import type { CategoryRow, ProductRow } from '@/types/catalog'
 
@@ -34,20 +35,6 @@ type StoreCategory = StoreCategoryMeta & { slug: string; label: string; count: n
 
 type Sort = 'destacado' | 'menor' | 'mayor'
 
-function normalize(s: string): string {
-  return s
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-}
-
-function slugify(s: string): string {
-  return normalize(s)
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-}
-
 function byOrder<T extends { sort_order: number }>(arr: T[] | null | undefined): T[] {
   return [...(arr ?? [])].sort((a, b) => a.sort_order - b.sort_order)
 }
@@ -59,7 +46,7 @@ function isPriceName(name: string): boolean {
 /** Aplana categoría → subcategoría → precio en una sola lista filtrable. */
 function buildCatalog(rows: CategoryRow[]): { categories: StoreCategory[]; items: Item[] } {
   const visible = byOrder(rows).filter((c) => !isCategoryHiddenOnStorefront(c.name))
-  const isEllos = (c: CategoryRow) => /^ellos?$/.test(normalize(c.name))
+  const isEllos = (c: CategoryRow) => /^ellos?$/.test(normalizeText(c.name))
   const sorted = [...visible.filter((c) => !isEllos(c)), ...visible.filter(isEllos)]
 
   const items: Item[] = []
@@ -81,7 +68,7 @@ function buildCatalog(rows: CategoryRow[]): { categories: StoreCategory[]; items
           category,
           categorySlug: slug,
           type,
-          searchText: normalize(`${product.name} ${product.description ?? ''} ${c.name} ${type ?? ''}`),
+          searchText: normalizeText(`${product.name} ${product.description ?? ''} ${c.name} ${type ?? ''}`),
         })
       }
     }
@@ -93,13 +80,13 @@ function buildCatalog(rows: CategoryRow[]): { categories: StoreCategory[]; items
 
 /** Foto de cada categoría y qué parte mostrar al recortarla. */
 const CATEGORY_PHOTOS: Record<string, { src: string; position: string }> = {
-  aritos: { src: '/images/category-hero-arito.webp', position: '66% 50%' },
-  cadenas: { src: '/images/category-hero-cadena.webp', position: '64% 50%' },
-  anillos: { src: '/images/category-hero-anillo.webp', position: '63% 50%' },
-  pulseras: { src: '/images/category-hero-pulseras.webp', position: '64% 50%' },
-  tobilleras: { src: '/images/category-hero-tobilleras.webp', position: '72% 50%' },
-  dijes: { src: '/images/category-hero-dijes.webp', position: '64% 50%' },
-  ellos: { src: '/images/category-hero-ellos.png', position: '60% 60%' },
+  aritos: { src: '/images/categoria-aritos.webp', position: '66% 50%' },
+  cadenas: { src: '/images/categoria-cadenas.webp', position: '64% 50%' },
+  anillos: { src: '/images/categoria-anillos.webp', position: '63% 50%' },
+  pulseras: { src: '/images/categoria-pulseras.webp', position: '64% 50%' },
+  tobilleras: { src: '/images/categoria-tobilleras.webp', position: '72% 50%' },
+  dijes: { src: '/images/categoria-dijes.webp', position: '64% 50%' },
+  ellos: { src: '/images/categoria-ellos.webp', position: '60% 60%' },
 }
 
 function categoryPhoto(cat: StoreCategory, items: Item[]) {
@@ -163,7 +150,7 @@ export function Storefront({
   const priceParam = Number(params.get('precio'))
   const activePrice = prices.includes(priceParam) ? priceParam : null
 
-  const search = useDeferredValue(normalize(query))
+  const search = useDeferredValue(normalizeText(query))
   const results = useMemo(() => {
     const words = search.split(/\s+/).filter(Boolean)
     const list = inType.filter(
@@ -267,7 +254,7 @@ export function Storefront({
           />
           <div className="mx-auto flex max-w-6xl flex-col justify-end px-4 pb-9 pt-[17.25rem] sm:min-h-[27rem] sm:justify-center sm:px-6 sm:py-14">
             <h1 className="max-w-[13ch] text-balance font-display text-[2.375rem] font-semibold leading-[1.06] sm:text-[3.25rem]">
-              Joyas de acero quirúrgico
+              {activeCategory ? categoryHeadline(activeCategory.name) : 'Joyas de acero quirúrgico'}
             </h1>
             <p className="mt-4 max-w-[36ch] text-[1.0625rem] leading-relaxed text-[#fbeee9]">
               Elegí lo que te gusta y mandanos el pedido por WhatsApp.
@@ -293,10 +280,14 @@ export function Storefront({
                   const photo = categoryPhoto(c, items)
                   return (
                     <li key={c.id} className={i < 2 ? 'sm:col-span-3' : i === categories.length - 1 && categories.length % 2 === 1 ? 'col-span-2' : 'sm:col-span-2'}>
-                      <button
-                        type="button"
-                        aria-pressed={cat === c.slug}
-                        onClick={() => navigate({ cat: c.slug })}
+                      <a
+                        href={categoryPath(c.slug)}
+                        aria-current={cat === c.slug ? 'page' : undefined}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                          e.preventDefault()
+                          navigate({ cat: c.slug })
+                        }}
                         className={`group relative isolate flex h-40 w-full items-end overflow-hidden rounded-2xl bg-[#3a211b] text-left text-white ${i < 2 ? 'sm:h-56' : 'sm:h-44'}`}
                       >
                         {photo ? (
@@ -322,7 +313,7 @@ export function Storefront({
                             {c.count} {c.count === 1 ? 'producto' : 'productos'}
                           </span>
                         </span>
-                      </button>
+                      </a>
                     </li>
                   )
                 })}

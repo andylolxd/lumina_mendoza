@@ -68,7 +68,7 @@ export function StoreProductCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={image}
-            alt={p.name}
+            alt={`${p.name}, ${category.name.toLocaleLowerCase('es-AR')}`}
             width={400}
             height={400}
             loading="lazy"
