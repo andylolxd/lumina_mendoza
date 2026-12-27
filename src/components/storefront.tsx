@@ -3,80 +3,20 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { StoreCartDrawer } from '@/components/store-cart-drawer'
 import { StoreFooter } from '@/components/store-footer'
-import { StoreProductCard, type StoreCategoryMeta } from '@/components/store-product-card'
+import { StoreHeader } from '@/components/store-header'
+import { StoreProductCard } from '@/components/store-product-card'
 import { StoreSessionLogoutButton } from '@/components/store-session-logout-button'
-import {
-  ProductImageLightbox,
-  productLightboxFocusLowerForCategory,
-  type ProductLightboxPayload,
-} from '@/components/product-image-lightbox'
-import { useCart } from '@/context/cart-context'
 import { formatMoneyArs, sentenceLabel } from '@/lib/format'
 import { collectProductImagePaths } from '@/lib/product-images'
 import { getProductImageUrl } from '@/lib/publicUrl'
+import { buildCatalog, type StoreCategory, type StoreItem } from '@/lib/store-catalog'
 import { categoryHeadline, categoryPath, normalizeText, slugify } from '@/lib/store-categories'
-import { isCategoryHiddenOnStorefront } from '@/lib/store-hidden-categories'
-import type { CategoryRow, ProductRow } from '@/types/catalog'
+import type { CategoryRow } from '@/types/catalog'
 
 const PAGE_SIZE = 24
 
-type Item = {
-  product: ProductRow
-  category: StoreCategoryMeta
-  categorySlug: string
-  /** Subcategoría; null cuando la subcategoría es solo un precio («8000»). */
-  type: string | null
-  searchText: string
-}
-
-type StoreCategory = StoreCategoryMeta & { slug: string; label: string; count: number }
-
 type Sort = 'destacado' | 'menor' | 'mayor'
-
-function byOrder<T extends { sort_order: number }>(arr: T[] | null | undefined): T[] {
-  return [...(arr ?? [])].sort((a, b) => a.sort_order - b.sort_order)
-}
-
-function isPriceName(name: string): boolean {
-  return /^[\s$.\d]+$/.test(name)
-}
-
-/** Aplana categoría → subcategoría → precio en una sola lista filtrable. */
-function buildCatalog(rows: CategoryRow[]): { categories: StoreCategory[]; items: Item[] } {
-  const visible = byOrder(rows).filter((c) => !isCategoryHiddenOnStorefront(c.name))
-  const isEllos = (c: CategoryRow) => /^ellos?$/.test(normalizeText(c.name))
-  const sorted = [...visible.filter((c) => !isEllos(c)), ...visible.filter(isEllos)]
-
-  const items: Item[] = []
-  const categories: StoreCategory[] = []
-  for (const c of sorted) {
-    const category = { id: c.id, name: c.name, sortOrder: c.sort_order }
-    const slug = slugify(c.name)
-    const before = items.length
-    for (const s of byOrder(c.subcategories)) {
-      const type = isPriceName(s.name) ? null : s.name
-      const products = [
-        ...byOrder(s.products),
-        ...byOrder(s.subsubcategorias).flatMap((ss) => byOrder(ss.products)),
-      ]
-      for (const product of products) {
-        if (!product.active) continue
-        items.push({
-          product,
-          category,
-          categorySlug: slug,
-          type,
-          searchText: normalizeText(`${product.name} ${product.description ?? ''} ${c.name} ${type ?? ''}`),
-        })
-      }
-    }
-    const count = items.length - before
-    if (count > 0) categories.push({ ...category, slug, label: sentenceLabel(c.name), count })
-  }
-  return { categories, items }
-}
 
 /** Foto de cada categoría y qué parte mostrar al recortarla. */
 const CATEGORY_PHOTOS: Record<string, { src: string; position: string }> = {
@@ -89,7 +29,7 @@ const CATEGORY_PHOTOS: Record<string, { src: string; position: string }> = {
   ellos: { src: '/images/categoria-ellos.webp', position: '60% 60%' },
 }
 
-function categoryPhoto(cat: StoreCategory, items: Item[]) {
+function categoryPhoto(cat: StoreCategory, items: StoreItem[]) {
   const known = CATEGORY_PHOTOS[cat.slug] ?? CATEGORY_PHOTOS[`${cat.slug}s`]
   if (known) return known
   for (const it of items) {
@@ -116,15 +56,29 @@ export function Storefront({
   categories: CategoryRow[]
   isAdminSession?: boolean
 }) {
-  const { lines, subtotal } = useCart()
-  const [cartOpen, setCartOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<Sort>('destacado')
   const catalogRef = useRef<HTMLElement>(null)
   const params = useSearchParams()
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
+  const [sort, setSort] = useState<Sort>(() => {
+    const o = params.get('orden')
+    return o === 'menor' || o === 'mayor' ? o : 'destacado'
+  })
+
+  // La búsqueda y el orden también quedan en la URL: al volver de un producto siguen ahí.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const url = new URL(window.location.href)
+      const before = url.search
+      if (query.trim()) url.searchParams.set('q', query.trim())
+      else url.searchParams.delete('q')
+      if (sort === 'destacado') url.searchParams.delete('orden')
+      else url.searchParams.set('orden', sort)
+      if (url.search !== before) window.history.replaceState(null, '', url)
+    }, 400)
+    return () => clearTimeout(t)
+  }, [query, sort])
 
   const { categories, items } = useMemo(() => buildCatalog(rows), [rows])
-  const cartCount = lines.reduce((n, l) => n + l.quantity, 0)
 
   const activeCategory = categories.find((c) => c.slug === params.get('cat')) ?? null
   const inCategory = useMemo(
@@ -164,11 +118,16 @@ export function Storefront({
   }, [inType, activePrice, search, sort])
 
   /** Los filtros viven en la URL: se pueden compartir y funciona «Atrás». */
-  function navigate(next: { cat?: string | null; tipo?: string | null; precio?: number | null }) {
+  function navigate(
+    next: { cat?: string | null; tipo?: string | null; precio?: number | null },
+    search = query,
+  ) {
     const q = new URLSearchParams()
     if (next.cat) q.set('cat', next.cat)
     if (next.tipo) q.set('tipo', next.tipo)
     if (next.precio) q.set('precio', String(next.precio))
+    if (search.trim()) q.set('q', search.trim())
+    if (sort !== 'destacado') q.set('orden', sort)
     const qs = q.toString()
     window.history.pushState(null, '', qs ? `/?${qs}` : '/')
     catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -176,11 +135,12 @@ export function Storefront({
 
   function clearFilters() {
     setQuery('')
-    navigate({})
+    navigate({}, '')
   }
 
   const cat = activeCategory?.slug
   const tipo = activeType ? slugify(activeType) : null
+  const gridView = `${cat ?? ''}|${tipo ?? ''}|${activePrice ?? ''}|${search}|${sort}`
   const filtered = Boolean(activeCategory || activePrice || query)
 
   return (
@@ -213,29 +173,7 @@ export function Storefront({
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-40 border-b border-line bg-page">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="font-display text-[1.375rem] font-semibold leading-none sm:text-2xl">
-            Lumina Mendoza
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-6">
-            <Link
-              href="/por-mayor"
-              className="hidden min-h-11 items-center text-[0.9375rem] font-medium underline-offset-4 hover:underline sm:flex"
-            >
-              Venta por mayor
-            </Link>
-            <button type="button" onClick={() => setCartOpen(true)} className="btn btn-primary">
-              Carrito
-              {cartCount > 0 ? (
-                <span className="min-w-6 rounded-full bg-white px-1.5 py-0.5 text-[0.8125rem] font-bold tabular-nums text-[#3a1d18]">
-                  {cartCount}
-                </span>
-              ) : null}
-            </button>
-          </div>
-        </div>
-      </header>
+      <StoreHeader />
 
       <main>
         <section className="relative isolate overflow-hidden bg-[#2b1714] text-white">
@@ -413,7 +351,8 @@ export function Storefront({
                 </div>
               ) : (
                 <ProductGrid
-                  key={`${cat ?? ''}|${tipo ?? ''}|${activePrice ?? ''}|${search}|${sort}`}
+                  key={gridView}
+                  view={gridView}
                   items={results}
                 />
               )}
@@ -444,19 +383,6 @@ export function Storefront({
         )}
       </main>
       <StoreFooter />
-
-      {cartCount > 0 && !cartOpen ? (
-        <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-page px-4 pt-3 sm:hidden">
-          <button type="button" onClick={() => setCartOpen(true)} className="btn btn-primary w-full justify-between">
-            <span>
-              Ver carrito ({cartCount})
-            </span>
-            <span className="tabular-nums">{formatMoneyArs(subtotal)}</span>
-          </button>
-        </div>
-      ) : null}
-
-      <StoreCartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
     </div>
   )
 }
@@ -508,46 +434,30 @@ function Chip({
   )
 }
 
-function ProductGrid({ items }: { items: Item[] }) {
-  const [limit, setLimit] = useState(PAGE_SIZE)
-  const [lightbox, setLightbox] = useState<ProductLightboxPayload | null>(null)
+/** Cuántos productos se habían cargado en cada vista: al volver de un producto se conserva el lugar. */
+const loadedByView = new Map<string, number>()
+
+function ProductGrid({ view, items }: { view: string; items: StoreItem[] }) {
+  const [limit, setLimit] = useState(() => loadedByView.get(view) ?? PAGE_SIZE)
   const remaining = items.length - limit
 
-  function openPhotos({ product: p, category }: Item) {
-    const imagePaths = collectProductImagePaths(p)
-    if (imagePaths.length === 0) return
-    setLightbox({
-      id: p.id,
-      name: p.name,
-      description: p.description,
-      price: Number(p.price),
-      imagePaths,
-      focusLower: productLightboxFocusLowerForCategory(category.name),
-    })
+  function showMore() {
+    loadedByView.set(view, limit + PAGE_SIZE)
+    setLimit(limit + PAGE_SIZE)
   }
 
   return (
     <>
-      <ProductImageLightbox
-        open={lightbox != null}
-        payload={lightbox}
-        onClose={() => setLightbox(null)}
-        portalToBody
-      />
       <ul className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
         {items.slice(0, limit).map((it) => (
           <li key={it.product.id} className="min-w-0">
-            <StoreProductCard
-              product={it.product}
-              category={it.category}
-              onOpenPhotos={() => openPhotos(it)}
-            />
+            <StoreProductCard product={it.product} category={it.category} />
           </li>
         ))}
       </ul>
       {remaining > 0 ? (
         <div className="mt-10 text-center">
-          <button type="button" onClick={() => setLimit((n) => n + PAGE_SIZE)} className="btn btn-primary px-8">
+          <button type="button" onClick={showMore} className="btn btn-primary px-8">
             Ver más productos ({remaining})
           </button>
         </div>

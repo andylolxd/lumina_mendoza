@@ -11,17 +11,21 @@ type TransformPreset = {
 const THUMB: TransformPreset = { width: 192, height: 192, quality: 78, resize: 'contain' }
 /** Tarjeta de producto / carrito / stock / admin en miniatura. */
 const CARD: TransformPreset = { width: 400, height: 400, quality: 78, resize: 'contain' }
+/** Página de producto. */
+const DETAIL: TransformPreset = { width: 720, height: 720, quality: 72, resize: 'contain' }
 /** Banner de categoría en acordeón. */
 const HERO: TransformPreset = { width: 800, quality: 78, resize: 'cover' }
 /** Vista ampliada en lightbox (descarga sigue usando el original). */
 const LIGHTBOX: TransformPreset = { width: 1200, height: 1200, quality: 85, resize: 'contain' }
 
-export type ProductImageUrlSize = 'thumb' | 'card' | 'hero' | 'lightbox' | 'full'
+export type ProductImageUrlSize = 'thumb' | 'card' | 'detail' | 'hero' | 'lightbox' | 'full'
 
 function transformPreset(size: Exclude<ProductImageUrlSize, 'full'>): TransformPreset {
   switch (size) {
     case 'thumb':
       return THUMB
+    case 'detail':
+      return DETAIL
     case 'hero':
       return HERO
     case 'lightbox':
