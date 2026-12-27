@@ -156,7 +156,7 @@ export function StockSalesHistory({
 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div>
-          <label htmlFor="hist-from" className="block text-[10px] font-medium uppercase text-white">
+          <label htmlFor="hist-from" className="block text-xs font-medium uppercase text-white">
             Desde
           </label>
           <input
@@ -169,7 +169,7 @@ export function StockSalesHistory({
           />
         </div>
         <div>
-          <label htmlFor="hist-to" className="block text-[10px] font-medium uppercase text-white">
+          <label htmlFor="hist-to" className="block text-xs font-medium uppercase text-white">
             Hasta
           </label>
           <input
@@ -191,7 +191,7 @@ export function StockSalesHistory({
         </button>
         <div className="flex flex-wrap items-end gap-2 border-l border-zinc-700 pl-3">
           <div>
-            <label htmlFor="hist-day" className="block text-[10px] font-medium uppercase text-zinc-500">
+            <label htmlFor="hist-day" className="block text-xs font-medium uppercase text-zinc-500">
               Un día
             </label>
             <input
@@ -271,7 +271,7 @@ export function StockSalesHistory({
                         <span className="font-medium text-rose-200">{formatMoneyArs(saleTotal)}</span>
                         <button
                           type="button"
-                          className="rounded border border-rose-800/60 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-950/40"
+                          className="rounded border border-rose-800/60 px-2 py-1 text-xs text-rose-300 hover:bg-rose-950/40"
                           onClick={() => setDeleteId(sale.id)}
                         >
                           Borrar

@@ -40,17 +40,17 @@ export function SharedCartAdminBar({
   }
 
   return (
-    <div className="mt-6 rounded-xl border border-rose-800/50 bg-rose-950/25 p-4">
-      <p className="mb-3 text-xs font-medium uppercase tracking-wide text-white">Panel admin</p>
-      <p className="mb-3 text-sm text-white">
+    <div className="mt-6 rounded-xl border border-line bg-surface p-4">
+      <p className="mb-3 text-[0.8125rem] font-medium text-ink">Panel admin</p>
+      <p className="mb-3 text-sm text-ink">
         {wholesale ? (
           <>
-            Al <strong className="text-white">aceptar pedido</strong> se registra la venta mayorista. Rechazá si el
+            Al <strong className="text-ink">aceptar pedido</strong> se registra la venta mayorista. Rechazá si el
             cliente no compra.
           </>
         ) : (
           <>
-            Al <strong className="text-white">aceptar venta</strong> se descuenta el stock del depósito. Rechazá si el
+            Al <strong className="text-ink">aceptar venta</strong> se descuenta el stock del depósito. Rechazá si el
             cliente no compra.
           </>
         )}
@@ -60,7 +60,7 @@ export function SharedCartAdminBar({
           type="button"
           disabled={busy != null}
           onClick={() => void post('accept')}
-          className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-600 disabled:opacity-50"
+          className="btn btn-wa"
         >
           {busy === 'accept' ? 'Procesando…' : wholesale ? 'Aceptar pedido mayorista' : 'Aceptar venta (descontar stock)'}
         </button>
@@ -68,12 +68,12 @@ export function SharedCartAdminBar({
           type="button"
           disabled={busy != null}
           onClick={() => void post('reject')}
-          className="rounded-lg border border-zinc-600 bg-zinc-900 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+          className="btn btn-quiet"
         >
           {busy === 'reject' ? '…' : 'Rechazar pedido'}
         </button>
       </div>
-      {msg ? <p className="mt-2 text-sm text-amber-300">{msg}</p> : null}
+      {msg ? <p className="mt-2 text-sm text-[var(--danger)]">{msg}</p> : null}
     </div>
   )
 }

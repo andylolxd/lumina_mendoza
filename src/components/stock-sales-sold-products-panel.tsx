@@ -53,13 +53,13 @@ function SoldProductsList({ groups }: { groups: SoldProductGroup[] }) {
                         className="h-full w-full object-contain"
                       />
                       {g.imagePaths.length > 1 ? (
-                        <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
+                        <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-xs font-medium text-zinc-200">
                           +{g.imagePaths.length - 1}
                         </span>
                       ) : null}
                     </button>
                   ) : (
-                    <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-[10px] text-zinc-500">
+                    <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-xs text-zinc-500">
                       sin foto
                     </div>
                   )}
@@ -115,7 +115,7 @@ export function StockSalesSoldProductsPanel({
         <div className="rounded-lg border border-violet-600/50 bg-violet-950/40 px-3 py-2.5 text-sm font-semibold text-violet-50 opacity-40">
           Ver productos vendidos (para reponer)
         </div>
-        <p className="mt-2 text-center text-[11px] text-zinc-500">
+        <p className="mt-2 text-center text-xs text-zinc-500">
           No hay productos en el filtro actual.
         </p>
       </div>
@@ -141,7 +141,7 @@ export function StockSalesSoldProductsPanel({
           <span className="font-semibold text-violet-200">{totalUnits}</span> unidades ·{' '}
           <span className="font-semibold text-violet-200">{formatMoneyArs(totalMoney)}</span>
         </p>
-        <p className="text-[11px] text-white">
+        <p className="text-xs text-white">
           Fotos, cantidades y talles según el filtro actual. Ideal para reponer en feria.
         </p>
         <SoldProductsList groups={groups} />

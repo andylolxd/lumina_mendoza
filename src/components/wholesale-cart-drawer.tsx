@@ -45,17 +45,31 @@ export function WholesaleCartDrawer({ open, onClose }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items, channel: 'wholesale' }),
       })
-      const js = (await res.json()) as { id?: string; error?: string }
-      if (!res.ok || !js.id) throw new Error(js.error ?? 'Error')
+      const js = (await res.json()) as { id?: string; error?: string; items?: SharedCartItem[] }
+      if (!res.ok || !js.id || !js.items) {
+        alert(js.error ?? 'No se pudo guardar el carrito.')
+        return
+      }
+      /** El servidor confirma nombre y precio vigentes (mismo orden que se enviaron). */
+      const saved = js.items
+      const confirmed = lines.map((l, i) => ({
+        ...l,
+        name: saved[i]?.name ?? l.name,
+        unitPrice: saved[i]?.unit_price ?? l.unitPrice,
+      }))
+      const total = confirmed.reduce((s, l) => s + l.unitPrice * l.quantity, 0)
+      if (total !== subtotal) {
+        alert('Algunos precios cambiaron. El pedido se armó con los precios actualizados.')
+      }
 
       const cartUrl = `${appBaseUrl()}/por-mayor/c/${js.id}`
-      const detail = formatWhatsAppDetailFromWholesaleLines(lines)
+      const detail = formatWhatsAppDetailFromWholesaleLines(confirmed)
       const msg = [
         `Quiero comprar por mayor en ${WHOLESALE_BRAND_NAME}:`,
         '',
         detail,
         '',
-        `Total: ${formatWholesalePrice(subtotal)}`,
+        `Total: ${formatWholesalePrice(total)}`,
         '',
         `Ver mi carrito: ${cartUrl}`,
         '',

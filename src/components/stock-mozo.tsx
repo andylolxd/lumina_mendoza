@@ -157,7 +157,7 @@ const chevron = () => (
 )
 
 const storeAccordionCountBadgeBase =
-  'inline-flex min-h-[1.375rem] min-w-[1.375rem] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums leading-none'
+  'inline-flex min-h-[1.375rem] min-w-[1.375rem] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums leading-none'
 const storeAccordionCountCategory = `${storeAccordionCountBadgeBase} border-rose-800/55 bg-rose-950/70 text-rose-50 shadow-sm shadow-black/20`
 const storeAccordionCountSub = `${storeAccordionCountBadgeBase} border-zinc-500/75 bg-zinc-950/85 text-zinc-100 shadow-sm shadow-black/15`
 const storeAccordionCountSubsub = `${storeAccordionCountBadgeBase} border-rose-800/55 bg-black/35 text-rose-50 shadow-sm shadow-rose-950/20`
@@ -206,7 +206,7 @@ function StockProductLine({
   const variantLabel = selectedVariant?.size_label ?? null
 
   return (
-    <article className="overflow-visible rounded-lg border border-red-500/45 bg-zinc-950/25 p-2 shadow-md ring-1 ring-red-500/25 sm:p-3">
+    <article className="overflow-visible rounded-lg border border-line bg-page p-2 sm:p-3">
       <div className="min-w-0 rounded-lg border border-zinc-800/60 bg-zinc-900/45 p-3">
         <h3 className="mb-2 text-sm font-medium leading-snug text-zinc-100">{product.name}</h3>
         <div className="flex gap-3">
@@ -232,18 +232,18 @@ function StockProductLine({
                   className="h-full w-full object-contain"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-500">
+                <div className="flex h-full w-full items-center justify-center text-xs text-zinc-500">
                   foto
                 </div>
               )}
               {paths.length > 1 ? (
-                <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
+                <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-xs font-medium text-zinc-200">
                   +{paths.length - 1}
                 </span>
               ) : null}
             </button>
           ) : (
-            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-800 text-[10px] text-zinc-600">
+            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-800 text-xs text-zinc-600">
               sin foto
             </div>
           )}
@@ -252,17 +252,17 @@ function StockProductLine({
               <p className="line-clamp-2 text-xs text-zinc-500">{product.description}</p>
             ) : null}
             <p className="mt-2 text-rose-300">{formatMoneyArs(unitPrice)}</p>
-            <p className="mt-1 text-[11px] text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-500">
               Stock{hasVariants && selectedVariant ? ` talle ${selectedVariant.size_label}` : ''}:{' '}
               {maxStock}
               {mozo.pathLabel ? (
-                <span className="mt-0.5 block truncate text-[10px] text-zinc-600">
+                <span className="mt-0.5 block truncate text-xs text-zinc-600">
                   {mozo.pathLabel}
                 </span>
               ) : null}
             </p>
             {hasVariants ? (
-              <label className="mt-2 block text-[11px] text-zinc-400">
+              <label className="mt-2 block text-xs text-zinc-400">
                 Talle
                 <select
                   value={variantId ?? ''}
@@ -533,7 +533,7 @@ export function StockMozo({
                       summary={
                       <summary className={summaryCategory}>
                         <span className="min-w-0 text-left">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-300/90">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-rose-300/90">
                             Categoría
                           </span>
                           <span className="mt-0.5 block truncate text-base font-semibold text-rose-50">
@@ -566,7 +566,7 @@ export function StockMozo({
                               summary={
                               <summary className={summarySub}>
                                 <span className="min-w-0 text-left">
-                                  <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                                  <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
                                     Subcategoría
                                   </span>
                                   <span className="mt-0.5 block truncate text-sm font-medium text-zinc-100">
@@ -616,7 +616,7 @@ export function StockMozo({
                                           summary={
                                           <summary className={summarySubsub}>
                                             <span className="min-w-0 text-left">
-                                              <span className="text-[9px] font-semibold uppercase tracking-wide text-rose-400/85">
+                                              <span className="text-xs font-semibold uppercase tracking-wide text-rose-400/85">
                                                 Sub-sub
                                               </span>
                                               <span className="mt-0.5 block truncate text-xs font-medium text-rose-100">

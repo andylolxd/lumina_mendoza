@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import {
   STORE_INSTAGRAM_URL,
   STORE_TIKTOK_URL,
@@ -5,29 +6,40 @@ import {
 } from '@/lib/store-public-links'
 
 const linkClass =
-  'rounded-lg border border-zinc-600/80 bg-zinc-900/50 px-3 py-2 text-sm font-medium text-zinc-200 transition hover:border-rose-500/50 hover:bg-rose-950/25 hover:text-rose-100'
+  'inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-white'
 
 export function StoreFooter() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="relative z-10 border-t border-zinc-800/60 bg-zinc-950/55 px-4 py-10">
-      <div className="mx-auto max-w-5xl">
-        <nav
-          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3"
-          aria-label="Redes sociales y contacto"
-        >
+    <footer className="bg-[#2b1714] text-[#fbeee9]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] md:pb-12">
+        <div>
+          <p className="font-display text-2xl font-semibold">Lumina Mendoza</p>
+          <p className="mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-[#e3c9bf]">
+            Joyería y accesorios de acero quirúrgico en Mendoza.
+          </p>
+        </div>
+        <nav aria-label="Redes y contacto" className="flex flex-col items-start">
+          <a href={buildStoreWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            WhatsApp
+          </a>
           <a href={STORE_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
             Instagram
           </a>
           <a href={STORE_TIKTOK_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
             TikTok
           </a>
-          <a href={buildStoreWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className={linkClass}>
-            WhatsApp
-          </a>
         </nav>
-        <p className="mt-8 text-center text-[11px] leading-relaxed text-white sm:text-xs">
+        <nav aria-label="Otros accesos" className="flex flex-col items-start">
+          <Link href="/por-mayor" className={linkClass}>
+            Venta por mayor
+          </Link>
+          <Link href="/admin/login" className={linkClass}>
+            Acceso del local
+          </Link>
+        </nav>
+        <p className="border-t border-white/15 pt-5 text-[0.8125rem] text-[#e3c9bf] md:col-span-3">
           © {year} Lumina Mendoza. Todos los derechos reservados.
         </p>
       </div>

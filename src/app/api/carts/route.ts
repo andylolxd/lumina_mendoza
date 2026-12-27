@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { parseSharedCartItems } from '@/lib/shared-cart-items'
+import { resolveCartItems } from '@/lib/resolve-cart-items'
 
 export type SharedCartItem = {
   product_id: string
@@ -27,14 +28,19 @@ export async function POST(req: Request) {
     const channel = body.channel === 'wholesale' ? 'wholesale' : 'retail'
 
     const supabase = createServiceClient()
+    const resolved = await resolveCartItems(supabase, parsed.items, channel)
+    if (!resolved.ok) {
+      return NextResponse.json({ error: resolved.error }, { status: resolved.status })
+    }
+
     const { data, error } = await supabase
       .from('shared_carts')
-      .insert({ items: parsed.items, channel })
+      .insert({ items: resolved.items, channel })
       .select('id')
       .single()
 
     if (error) throw error
-    return NextResponse.json({ id: data.id })
+    return NextResponse.json({ id: data.id, items: resolved.items })
   } catch (e) {
     console.error(e)
     return NextResponse.json(

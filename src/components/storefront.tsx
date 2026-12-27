@@ -1,822 +1,539 @@
 'use client'
 
 import Link from 'next/link'
-import { Playfair_Display } from 'next/font/google'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useCart } from '@/context/cart-context'
-import { StoreSessionLogoutButton } from '@/components/store-session-logout-button'
+import { useSearchParams } from 'next/navigation'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { StoreCartDrawer } from '@/components/store-cart-drawer'
 import { StoreFooter } from '@/components/store-footer'
-import { formatMoneyArs, upperCategoryLabel } from '@/lib/format'
+import { StoreProductCard, type StoreCategoryMeta } from '@/components/store-product-card'
+import { StoreSessionLogoutButton } from '@/components/store-session-logout-button'
 import {
   ProductImageLightbox,
   productLightboxFocusLowerForCategory,
   type ProductLightboxPayload,
 } from '@/components/product-image-lightbox'
+import { useCart } from '@/context/cart-context'
+import { formatMoneyArs, sentenceLabel } from '@/lib/format'
 import { collectProductImagePaths } from '@/lib/product-images'
 import { getProductImageUrl } from '@/lib/publicUrl'
 import { isCategoryHiddenOnStorefront } from '@/lib/store-hidden-categories'
-import { headerNavPillMuted, headerNavPillRose } from '@/lib/store-header-nav'
-import {
-  storeCatalogFrameCategoryClass,
-  storeCatalogFrameCategoryEllosClass,
-  storeCatalogFrameSubClass,
-  storeCatalogFrameSubsubClass,
-  storeTiendaBackgroundLayerClassName,
-  storeTiendaFullBackgroundStyle,
-} from '@/lib/store-theme'
-import type { CategoryRow, ProductRow, ProductVariantRow, SubcategoryRow, SubsubcategoriaRow } from '@/types/catalog'
+import type { CategoryRow, ProductRow } from '@/types/catalog'
 
-const storeTitleFont = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['500', '600'],
-  display: 'swap',
-})
+const PAGE_SIZE = 24
 
-function sortByOrder<T extends { sort_order: number }>(arr: T[] | null | undefined) {
-  return [...(arr ?? [])].sort((a, b) => a.sort_order - b.sort_order)
+type Item = {
+  product: ProductRow
+  category: StoreCategoryMeta
+  categorySlug: string
+  /** Subcategoría; null cuando la subcategoría es solo un precio («8000»). */
+  type: string | null
+  searchText: string
 }
 
-type CategoryView = Omit<CategoryRow, 'subcategories'> & {
-  subcategories: SubcategoryRow[]
-}
+type StoreCategory = StoreCategoryMeta & { slug: string; label: string; count: number }
 
-/** Referencia estable para `p.variants ?? []` y no disparar efectos en cada render. */
-const EMPTY_PRODUCT_VARIANTS: ProductVariantRow[] = []
+type Sort = 'destacado' | 'menor' | 'mayor'
 
-function isStoreVariantListed(v: Pick<ProductVariantRow, 'active'>) {
-  return v.active ?? true
-}
-
-/** Talle por defecto: preferir con stock; si no hay, primer talle activo (se puede pedir igual). */
-function pickDefaultStoreVariantId(variants: ProductVariantRow[]) {
-  const listed = variants.filter((v) => isStoreVariantListed(v))
-  if (listed.length === 0) return null
-  const withStock = listed.find((v) => v.stock_quantity >= 1)
-  return (withStock ?? listed[0])!.id
-}
-
-function storeVariantDataKey(variants: ProductVariantRow[] | null | undefined) {
-  const vs = variants ?? EMPTY_PRODUCT_VARIANTS
-  return vs
-    .map((v) => `${v.id}:${v.stock_quantity}:${isStoreVariantListed(v) ? '1' : '0'}`)
-    .sort()
-    .join('|')
-}
-
-const STORE_TOOLBAR_BG = '/images/fondobotones.jpeg'
-
-/** Borde blanco brilloso + sombra interior, como la referencia de la tienda. */
-const storeToolbarPanelSurfaceClass =
-  'overflow-hidden border border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),inset_0_-1px_0_rgba(0,0,0,0.1),0_2px_12px_rgba(0,0,0,0.38)] ring-1 ring-white/35'
-
-const storeToolbarPanelClass = `relative ${storeToolbarPanelSurfaceClass}`
-
-const storeToolbarBgStyle = {
-  backgroundImage: `url(${STORE_TOOLBAR_BG})`,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-} as const
-
-const catalogToolbarBtnClass =
-  'inline-flex h-10 shrink-0 items-center gap-1 self-center rounded-xl border border-white/55 bg-transparent px-2.5 text-[9px] font-light uppercase tracking-[0.2em] text-amber-950/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(0,0,0,0.28)] ring-1 ring-white/25 transition hover:border-white/75 hover:bg-black/10 sm:h-[2.625rem] sm:text-[10px]'
-
-function StoreToolbarSheen() {
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/12 via-transparent to-black/12"
-      aria-hidden
-    />
-  )
-}
-
-/** Brillo extra en la insignia % 10%. */
-function StoreToolbarBadgeSheen() {
-  return (
-    <>
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/40 via-amber-50/25 to-transparent"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-amber-950/10 via-white/15 to-white/30"
-        aria-hidden
-      />
-    </>
-  )
-}
-
-/** Esquinas suaves, menos redondas que pill (como la referencia). */
-const storeToolbarBarRadiusClass = 'rounded-lg sm:rounded-[0.625rem]'
-
-const storeToolbarBadgeShineClass = 'brightness-[1.14] saturate-[1.1] contrast-[1.03]'
-
-/** Dos capas en la misma celda: barra abajo (z-1), círculo arriba a la izquierda (z-2). */
-const storeToolbarPromoRowClass =
-  'isolate grid min-w-0 flex-1 min-h-[3.63rem] grid-cols-1 grid-rows-1 overflow-visible sm:min-h-[4.054rem]'
-
-const storeToolbarPromoBarLayerClass = 'col-start-1 row-start-1 z-[1] self-center'
-
-const storeToolbarPromoBadgeLayerClass =
-  'col-start-1 row-start-1 z-[2] justify-self-start self-center -translate-x-2 sm:-translate-x-2.5'
-
-/** Barra horizontal: más baja que el círculo superpuesto. */
-const storeToolbarBarHeightClass = 'h-10 sm:h-[2.625rem]'
-
-/** Círculo 10%: más alto que la barra, encima a la izquierda. */
-const storeToolbarBadgeSizeClass = 'h-[3.63rem] w-[3.63rem] sm:h-[4.054rem] sm:w-[4.054rem]'
-
-const storeToolbarBadgePercentClass =
-  'relative z-10 text-[13.2px] font-medium leading-none text-amber-950/85 sm:text-[14.4px]'
-
-const storeToolbarBadgeValueClass = `${storeTitleFont.className} relative z-10 -mt-0.5 text-[1.21rem] font-semibold leading-none text-amber-950 sm:text-[1.375rem]`
-
-const storeToolbarPromoTextClass =
-  'relative z-10 w-full text-center text-[11px] font-normal uppercase leading-snug tracking-[0.2em] text-amber-950/90 sm:text-xs sm:tracking-[0.24em]'
-
-const storeToolbarNoteTextClass =
-  'relative z-10 text-[9px] font-normal uppercase tracking-[0.2em] text-amber-950/85 sm:text-[10px] sm:tracking-[0.24em]'
-
-/** Summary categoría: hero visual (lógica `<details>` intacta). Subcategorías siguen usando sus clases propias. */
-const storeCatalogSummaryCategoryClass =
-  'catalog-accordion-summary relative flex min-h-[140px] w-full cursor-pointer list-none items-center justify-between gap-3 overflow-hidden rounded-t-3xl border-0 transition-[filter] duration-200 hover:brightness-[1.03] active:brightness-[0.98] group-open:rounded-b-none sm:min-h-[160px]'
-
-const storeCatalogSummarySubClass =
-  'catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-3 border-b-2 border-rose-400/60 transition hover:border-rose-300/70'
-
-const storeCatalogSummarySubsubClass =
-  'catalog-accordion-summary flex cursor-pointer list-none items-center justify-between gap-2 border-b-2 border-rose-400/60 transition hover:border-rose-300/70'
-
-/** Contador de productos activos a la derecha (misma idea en categoría, subcategoría y sub-sub). */
-const storeAccordionCountBadgeBase =
-  'inline-flex min-h-[1.375rem] min-w-[1.375rem] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums leading-none'
-const storeAccordionCountCategory = `${storeAccordionCountBadgeBase} border border-white/40 bg-zinc-200/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-1px_0_rgba(0,0,0,0.06),0_2px_10px_rgba(0,0,0,0.22)] backdrop-blur-sm [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]`
-const storeAccordionCountSub = `${storeAccordionCountBadgeBase} border-zinc-500/75 bg-zinc-950/85 text-zinc-100 shadow-sm shadow-black/15`
-const storeAccordionCountSubsub = `${storeAccordionCountBadgeBase} border-rose-800/55 bg-black/35 text-rose-50 shadow-sm shadow-rose-950/20`
-
-function useDetailsCollapseRef(collapseTick: number) {
-  const ref = useRef<HTMLDetailsElement>(null)
-  useEffect(() => {
-    if (collapseTick === 0) return
-    ref.current?.removeAttribute('open')
-  }, [collapseTick])
-  return ref
-}
-
-export function Storefront({
-  categories,
-  isAdminSession = false,
-}: {
-  categories: CategoryRow[]
-  isAdminSession?: boolean
-}) {
-  const { lines, removeLine, setQty } = useCart()
-  const [cartOpen, setCartOpen] = useState(false)
-  const [collapseTick, setCollapseTick] = useState(0)
-
-  const handleCollapseAll = () => {
-    setCollapseTick((n) => n + 1)
-  }
-
-  const sortedCategories = useMemo((): CategoryView[] => {
-    const mapped = sortByOrder(categories)
-      .filter((c) => !isCategoryHiddenOnStorefront(c.name))
-      .map((c) => ({
-      ...c,
-      subcategories: sortByOrder(c.subcategories).map((s) => ({
-        ...s,
-        products: sortByOrder(s.products?.filter((p) => p.active)),
-        subsubcategorias: sortByOrder(s.subsubcategorias).map((ss) => ({
-          ...ss,
-          products: sortByOrder(ss.products?.filter((p) => p.active)),
-        })),
-      })),
-    }))
-    const ellos: CategoryView[] = []
-    const rest: CategoryView[] = []
-    for (const c of mapped) {
-      ;(isEllosCategoryName(c.name) ? ellos : rest).push(c)
-    }
-    return [...rest, ...ellos]
-  }, [categories])
-
-  return (
-    <div className="relative isolate min-h-screen text-zinc-100">
-      <div
-        className={storeTiendaBackgroundLayerClassName}
-        style={storeTiendaFullBackgroundStyle}
-        aria-hidden
-      />
-      <div className="relative z-10">
-        <header className="sticky top-0 z-40 overflow-hidden border-b border-zinc-800/50 bg-zinc-950/70">
-          <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-            <div className="min-w-0">
-              <h1
-                className={`m-0 bg-[linear-gradient(118deg,#fff5f0_0%,#f0d4cc_22%,#d4a088_52%,#c08081_78%,#a86f6f_100%)] bg-clip-text text-[1.35rem] font-semibold leading-tight tracking-[0.03em] text-transparent sm:text-[1.65rem] ${storeTitleFont.className}`}
-              >
-                Lumina Mendoza
-              </h1>
-              <p className="mt-1 font-sans text-[0.6875rem] font-medium leading-snug tracking-wide text-amber-200/88 sm:text-[0.8125rem]">
-                Catálogo y pedidos por WhatsApp
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2.5">
-              {isAdminSession ? (
-                <>
-                  <Link prefetch={false} href="/admin/catalog" className={headerNavPillRose}>
-                    Catálogo
-                  </Link>
-                  <Link prefetch={false} href="/admin/stock" className={headerNavPillRose}>
-                    Stock
-                  </Link>
-                  <Link prefetch={false} href="/admin/pedidos" className={headerNavPillRose}>
-                    Pedidos
-                  </Link>
-                  <Link prefetch={false} href="/admin/por-mayor" className={headerNavPillRose}>
-                    Por mayor
-                  </Link>
-                  <Link prefetch={false} href="/admin/equipo" className={headerNavPillRose}>
-                    Equipo
-                  </Link>
-                  <StoreSessionLogoutButton />
-                </>
-              ) : (
-                <>
-                  <Link href="/por-mayor" className={headerNavPillMuted}>
-                    Andy Garcia
-                  </Link>
-                  <Link href="/admin/login" className={`${headerNavPillMuted} px-4`}>
-                    Admin
-                  </Link>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => setCartOpen(true)}
-                className={`relative ${headerNavPillRose}`}
-              >
-                Carrito
-                {lines.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-rose-700">
-                    {lines.reduce((n, l) => n + l.quantity, 0)}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <div className="relative w-full">
-          <main className="relative z-10 mx-auto max-w-5xl px-4 pb-8 pt-3 sm:pt-4">
-            <div className="space-y-10">
-              {sortedCategories.length === 0 ? (
-                <p className="text-center text-zinc-400">
-                  Pronto vas a ver el catálogo aquí. Configurá Supabase y cargá productos
-                  desde el panel admin.
-                </p>
-              ) : (
-                <>
-                  <div className="space-y-2 sm:space-y-2.5">
-                    <div
-                      className="flex items-center gap-2 sm:gap-2.5"
-                      role="region"
-                      aria-label="Oferta en compras: 10% de descuento"
-                    >
-                      <div className={storeToolbarPromoRowClass}>
-                        <div
-                          className={`${storeToolbarPanelClass} ${storeToolbarBarHeightClass} ${storeToolbarPromoBarLayerClass} ${storeToolbarBarRadiusClass} flex w-full min-w-0 items-center py-1.5 pl-[3.685rem] pr-3 sm:pl-[3.96rem] sm:pr-4`}
-                          style={storeToolbarBgStyle}
-                        >
-                          <StoreToolbarSheen />
-                          <p className={storeToolbarPromoTextClass}>Oferta en compras</p>
-                        </div>
-
-                        <div
-                          className={`relative ${storeToolbarPanelSurfaceClass} ${storeToolbarBadgeSizeClass} ${storeToolbarPromoBadgeLayerClass} ${storeToolbarBadgeShineClass} flex shrink-0 flex-col items-center justify-center rounded-full`}
-                          style={storeToolbarBgStyle}
-                          aria-hidden
-                        >
-                          <StoreToolbarBadgeSheen />
-                          <span className={storeToolbarBadgePercentClass}>%</span>
-                          <span className={storeToolbarBadgeValueClass}>10%</span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className={catalogToolbarBtnClass}
-                        onClick={handleCollapseAll}
-                        aria-label="Contraer todas las categorías"
-                      >
-                        <AccordionChevron className="h-3.5 w-3.5 rotate-180 text-amber-950/80" />
-                        Contraer
-                      </button>
-                    </div>
-
-                    <div
-                      className={`${storeToolbarPanelClass} ${storeToolbarBarRadiusClass} mx-auto flex min-h-7 w-full items-center justify-center px-3 py-1 text-center sm:min-h-8`}
-                      style={storeToolbarBgStyle}
-                      role="note"
-                    >
-                      <StoreToolbarSheen />
-                      <span className={storeToolbarNoteTextClass}>
-                        Todos los accesorios son acero quirúrgico
-                      </span>
-                    </div>
-                  </div>
-                  <div className="space-y-5 sm:space-y-6">
-                    {sortedCategories.map((cat) => (
-                      <CategoryStoreDetails
-                        key={cat.id}
-                        cat={cat}
-                        collapseTick={collapseTick}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </main>
-          <StoreFooter />
-        </div>
-      </div>
-
-      <StoreCartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
-    </div>
-  )
-}
-
-function countActiveProductsInSub(node: SubcategoryRow): number {
-  const direct = node.products?.length ?? 0
-  const inSs =
-    node.subsubcategorias?.reduce((n, ss) => n + (ss.products?.length ?? 0), 0) ?? 0
-  return direct + inSs
-}
-
-/** Primera foto de catálogo en la categoría (orden de subcategorías y productos); solo UI. */
-function pickCategoryHeroImagePath(cat: CategoryView): string | null {
-  for (const sub of cat.subcategories ?? []) {
-    for (const p of sub.products ?? []) {
-      const paths = collectProductImagePaths(p)
-      if (paths[0]) return paths[0]
-    }
-    for (const ss of sub.subsubcategorias ?? []) {
-      for (const p of ss.products ?? []) {
-        const paths = collectProductImagePaths(p)
-        if (paths[0]) return paths[0]
-      }
-    }
-  }
-  return null
-}
-
-function normalizeCategoryNameKey(name: string): string {
-  return name
+function normalize(s: string): string {
+  return s
     .trim()
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
 }
 
-function isEllosCategoryName(name: string): boolean {
-  const k = normalizeCategoryNameKey(name)
-  return k === 'ellos' || k === 'ello'
+function slugify(s: string): string {
+  return normalize(s)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
 }
 
-/**
- * Banners en `public/images/` (copiados desde Desktop/categorias).
- * Varias claves por si en Supabase el nombre está en singular/plural.
- */
-const CATEGORY_HERO_PUBLIC_BY_NAME: Record<string, string> = {
-  arito: '/images/category-hero-arito.png',
-  aritos: '/images/category-hero-arito.png',
-  anillo: '/images/category-hero-anillo.png',
-  anillos: '/images/category-hero-anillo.png',
-  cadena: '/images/category-hero-cadena.png',
-  cadenas: '/images/category-hero-cadena.png',
-  dijes: '/images/category-hero-dijes.png',
-  pulsera: '/images/category-hero-pulseras.png',
-  pulseras: '/images/category-hero-pulseras.png',
-  tobillera: '/images/category-hero-tobilleras.png',
-  tobilleras: '/images/category-hero-tobilleras.png',
-  ello: '/images/category-hero-ellos.png',
-  ellos: '/images/category-hero-ellos.png',
+function byOrder<T extends { sort_order: number }>(arr: T[] | null | undefined): T[] {
+  return [...(arr ?? [])].sort((a, b) => a.sort_order - b.sort_order)
 }
 
-function pickCategoryHeroPublicUrl(cat: CategoryView): string | null {
-  const key = normalizeCategoryNameKey(cat.name)
-  return CATEGORY_HERO_PUBLIC_BY_NAME[key] ?? null
+function isPriceName(name: string): boolean {
+  return /^[\s$.\d]+$/.test(name)
 }
 
-function AccordionChevron({ className }: { className?: string }) {
-  return (
-    <svg
-      className={`h-5 w-5 shrink-0 transition-transform duration-200 ease-out group-open:rotate-180 ${className ?? ''}`}
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      aria-hidden
-    >
-      <path d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" />
-    </svg>
-  )
+/** Aplana categoría → subcategoría → precio en una sola lista filtrable. */
+function buildCatalog(rows: CategoryRow[]): { categories: StoreCategory[]; items: Item[] } {
+  const visible = byOrder(rows).filter((c) => !isCategoryHiddenOnStorefront(c.name))
+  const isEllos = (c: CategoryRow) => /^ellos?$/.test(normalize(c.name))
+  const sorted = [...visible.filter((c) => !isEllos(c)), ...visible.filter(isEllos)]
+
+  const items: Item[] = []
+  const categories: StoreCategory[] = []
+  for (const c of sorted) {
+    const category = { id: c.id, name: c.name, sortOrder: c.sort_order }
+    const slug = slugify(c.name)
+    const before = items.length
+    for (const s of byOrder(c.subcategories)) {
+      const type = isPriceName(s.name) ? null : s.name
+      const products = [
+        ...byOrder(s.products),
+        ...byOrder(s.subsubcategorias).flatMap((ss) => byOrder(ss.products)),
+      ]
+      for (const product of products) {
+        if (!product.active) continue
+        items.push({
+          product,
+          category,
+          categorySlug: slug,
+          type,
+          searchText: normalize(`${product.name} ${product.description ?? ''} ${c.name} ${type ?? ''}`),
+        })
+      }
+    }
+    const count = items.length - before
+    if (count > 0) categories.push({ ...category, slug, label: sentenceLabel(c.name), count })
+  }
+  return { categories, items }
 }
 
-function CategoryStoreDetails({
-  cat,
-  collapseTick,
+/** Foto de cada categoría y qué parte mostrar al recortarla. */
+const CATEGORY_PHOTOS: Record<string, { src: string; position: string }> = {
+  aritos: { src: '/images/category-hero-arito.webp', position: '66% 50%' },
+  cadenas: { src: '/images/category-hero-cadena.webp', position: '64% 50%' },
+  anillos: { src: '/images/category-hero-anillo.webp', position: '63% 50%' },
+  pulseras: { src: '/images/category-hero-pulseras.webp', position: '64% 50%' },
+  tobilleras: { src: '/images/category-hero-tobilleras.webp', position: '72% 50%' },
+  dijes: { src: '/images/category-hero-dijes.webp', position: '64% 50%' },
+  ellos: { src: '/images/category-hero-ellos.png', position: '60% 60%' },
+}
+
+function categoryPhoto(cat: StoreCategory, items: Item[]) {
+  const known = CATEGORY_PHOTOS[cat.slug] ?? CATEGORY_PHOTOS[`${cat.slug}s`]
+  if (known) return known
+  for (const it of items) {
+    if (it.category.id !== cat.id) continue
+    const path = collectProductImagePaths(it.product)[0]
+    const src = path ? getProductImageUrl(path, 'hero') : null
+    if (src) return { src, position: '50% 50%' }
+  }
+  return null
+}
+
+const ADMIN_LINKS = [
+  ['/admin/catalog', 'Catálogo'],
+  ['/admin/stock', 'Stock'],
+  ['/admin/pedidos', 'Pedidos'],
+  ['/admin/por-mayor', 'Por mayor'],
+  ['/admin/equipo', 'Equipo'],
+] as const
+
+export function Storefront({
+  categories: rows,
+  isAdminSession = false,
 }: {
-  cat: CategoryView
-  collapseTick: number
+  categories: CategoryRow[]
+  isAdminSession?: boolean
 }) {
-  const catRef = useDetailsCollapseRef(collapseTick)
-  const subs = cat.subcategories ?? []
-  const catProductCount = subs.reduce((n, s) => n + countActiveProductsInSub(s), 0)
-  const heroPublicUrl = pickCategoryHeroPublicUrl(cat)
-  const heroStoragePath = heroPublicUrl ? null : pickCategoryHeroImagePath(cat)
-  const heroUrl =
-    heroPublicUrl ?? (heroStoragePath ? getProductImageUrl(heroStoragePath, 'hero') : null)
-  const ellosCategory = isEllosCategoryName(cat.name)
+  const { lines, subtotal } = useCart()
+  const [cartOpen, setCartOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<Sort>('destacado')
+  const catalogRef = useRef<HTMLElement>(null)
+  const params = useSearchParams()
+
+  const { categories, items } = useMemo(() => buildCatalog(rows), [rows])
+  const cartCount = lines.reduce((n, l) => n + l.quantity, 0)
+
+  const activeCategory = categories.find((c) => c.slug === params.get('cat')) ?? null
+  const inCategory = useMemo(
+    () => (activeCategory ? items.filter((it) => it.category.id === activeCategory.id) : items),
+    [items, activeCategory],
+  )
+
+  const types = useMemo(() => {
+    if (!activeCategory) return []
+    const names = [...new Set(inCategory.flatMap((it) => (it.type ? [it.type] : [])))]
+    return names.length > 1 ? names : []
+  }, [activeCategory, inCategory])
+  const activeType = types.find((t) => slugify(t) === params.get('tipo')) ?? null
+
+  const inType = useMemo(
+    () => (activeType ? inCategory.filter((it) => it.type === activeType) : inCategory),
+    [inCategory, activeType],
+  )
+  const prices = useMemo(
+    () => [...new Set(inType.map((it) => Number(it.product.price)))].sort((a, b) => a - b),
+    [inType],
+  )
+  const priceParam = Number(params.get('precio'))
+  const activePrice = prices.includes(priceParam) ? priceParam : null
+
+  const search = useDeferredValue(normalize(query))
+  const results = useMemo(() => {
+    const words = search.split(/\s+/).filter(Boolean)
+    const list = inType.filter(
+      (it) =>
+        (activePrice == null || Number(it.product.price) === activePrice) &&
+        words.every((w) => it.searchText.includes(w)),
+    )
+    if (sort === 'destacado') return list
+    const dir = sort === 'menor' ? 1 : -1
+    return [...list].sort((a, b) => dir * (Number(a.product.price) - Number(b.product.price)))
+  }, [inType, activePrice, search, sort])
+
+  /** Los filtros viven en la URL: se pueden compartir y funciona «Atrás». */
+  function navigate(next: { cat?: string | null; tipo?: string | null; precio?: number | null }) {
+    const q = new URLSearchParams()
+    if (next.cat) q.set('cat', next.cat)
+    if (next.tipo) q.set('tipo', next.tipo)
+    if (next.precio) q.set('precio', String(next.precio))
+    const qs = q.toString()
+    window.history.pushState(null, '', qs ? `/?${qs}` : '/')
+    catalogRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  function clearFilters() {
+    setQuery('')
+    navigate({})
+  }
+
+  const cat = activeCategory?.slug
+  const tipo = activeType ? slugify(activeType) : null
+  const filtered = Boolean(activeCategory || activePrice || query)
 
   return (
-    <details
-      ref={catRef}
-      id={`cat-${cat.id}`}
-      className={ellosCategory ? storeCatalogFrameCategoryEllosClass : storeCatalogFrameCategoryClass}
-    >
-      <summary className={storeCatalogSummaryCategoryClass}>
-        {heroUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={heroUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className={
-              ellosCategory
-                ? 'pointer-events-none absolute left-0 right-0 top-[-2cm] h-[calc(100%+2cm)] w-full object-cover brightness-[1.07] contrast-[1.02]'
-                : 'pointer-events-none absolute inset-0 h-full w-full object-cover brightness-[1.07] contrast-[1.02]'
-            }
-          />
-        ) : (
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-950/95 via-zinc-950 to-zinc-950"
-            aria-hidden
-          />
-        )}
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-zinc-950/78 via-zinc-950/38 to-transparent sm:via-zinc-950/28"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/38 via-transparent to-zinc-950/25"
-          aria-hidden
-        />
-        <span className="relative z-20 min-w-0 flex-1 px-4 py-4 text-left sm:px-5 sm:py-5">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-200/85">
-            Categoría
-          </span>
-          <span className="mt-1 block truncate text-xl font-bold uppercase tracking-[0.08em] text-zinc-50 drop-shadow-[0_1px_8px_rgba(0,0,0,0.75)] sm:text-2xl">
-            {upperCategoryLabel(cat.name)}
-          </span>
-        </span>
-        <span className="relative z-20 flex shrink-0 items-center gap-2.5 pr-4 sm:pr-5">
-          {catProductCount > 0 ? (
-            <span
-              className={storeAccordionCountCategory}
-              title={`${catProductCount} producto${catProductCount === 1 ? '' : 's'}`}
-            >
-              {catProductCount}
-            </span>
-          ) : null}
-          <AccordionChevron className="h-5 w-5 shrink-0 text-amber-100/90 drop-shadow-md sm:h-6 sm:w-6" />
-        </span>
-      </summary>
-      <div
-        className={
-          ellosCategory
-            ? 'border-t border-purple-950/45 bg-zinc-950/50 px-3 py-4 sm:px-4'
-            : 'border-t border-amber-900/25 bg-zinc-950/50 px-3 py-4 sm:px-4'
-        }
+    <div className="tienda min-h-dvh">
+      <a
+        href="#catalogo"
+        className="btn btn-primary absolute left-4 top-2 z-50 -translate-y-20 focus:translate-y-0"
       >
-        {subs.length > 0 ? (
-          <div className="space-y-4">
-            {subs.map((sub) => (
-              <SubcategoryStoreSection
-                key={sub.id}
-                node={sub}
-                storeCategoryMeta={{
-                  id: cat.id,
-                  name: cat.name,
-                  sortOrder: cat.sort_order,
-                }}
-                collapseTick={collapseTick}
-              />
+        Ir al catálogo
+      </a>
+
+      {isAdminSession ? (
+        <div className="bg-[#2b1714] text-[#fbeee9]">
+          <nav
+            aria-label="Panel del local"
+            className="scrollbar-none mx-auto flex max-w-6xl items-center gap-5 overflow-x-auto px-4 text-[0.875rem] font-medium sm:px-6"
+          >
+            {ADMIN_LINKS.map(([href, label]) => (
+              <Link
+                key={href}
+                prefetch={false}
+                href={href}
+                className="flex min-h-11 flex-none items-center underline-offset-4 hover:underline"
+              >
+                {label}
+              </Link>
             ))}
-          </div>
-        ) : null}
-      </div>
-    </details>
-  )
-}
+            <StoreSessionLogoutButton />
+          </nav>
+        </div>
+      ) : null}
 
-function SubcategoryStoreSection({
-  node,
-  storeCategoryMeta,
-  collapseTick,
-}: {
-  node: SubcategoryRow
-  storeCategoryMeta: { id: string; name: string; sortOrder: number }
-  collapseTick: number
-}) {
-  const subRef = useDetailsCollapseRef(collapseTick)
-  const [productGridEpoch, setProductGridEpoch] = useState(0)
-  const subs = node.subsubcategorias ?? []
-  const direct = node.products ?? []
-  const hasSubs = subs.length > 0
-  const hasDirect = direct.length > 0
-  const nProducts = countActiveProductsInSub(node)
-
-  return (
-    <details
-      ref={subRef}
-      onToggle={(e) => {
-        if (e.currentTarget.open) setProductGridEpoch((n) => n + 1)
-      }}
-      className={storeCatalogFrameSubClass}
-    >
-      <summary
-        className={`${storeCatalogSummarySubClass} rounded-t-lg bg-gradient-to-r from-zinc-800/70 to-zinc-900/50 px-3 py-3 hover:from-zinc-700/80 hover:to-zinc-800/60 active:scale-[0.998] sm:px-4`}
-      >
-        <span className="min-w-0 text-left">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-            Subcategoría
-          </span>
-          <span className="mt-0.5 block truncate text-base font-medium tracking-wide text-zinc-100">
-            {upperCategoryLabel(node.name)}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2">
-          {nProducts > 0 ? (
-            <span
-              className={storeAccordionCountSub}
-              title={`${nProducts} producto${nProducts === 1 ? '' : 's'}`}
+      <header className="sticky top-0 z-40 border-b border-line bg-page">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="font-display text-[1.375rem] font-semibold leading-none sm:text-2xl">
+            Lumina Mendoza
+          </Link>
+          <div className="flex items-center gap-2 sm:gap-6">
+            <Link
+              href="/por-mayor"
+              className="hidden min-h-11 items-center text-[0.9375rem] font-medium underline-offset-4 hover:underline sm:flex"
             >
-              {nProducts}
-            </span>
-          ) : null}
-          <AccordionChevron className="text-zinc-400" />
-        </span>
-      </summary>
-      <div className="space-y-4 border-t border-zinc-800/50 bg-zinc-950/30 px-3 py-4 sm:px-4">
-        {hasDirect && productGridEpoch > 0 ? (
-          <ProductStoreGrid
-            key={productGridEpoch}
-            products={direct}
-            storeCategoryMeta={storeCategoryMeta}
-          />
-        ) : null}
-
-        {hasSubs ? (
-          <div className={hasDirect ? 'space-y-3 border-t border-zinc-800/50 pt-4' : 'space-y-3'}>
-            {subs.map((ss) => (
-              <SubsubStoreSection
-                key={ss.id}
-                node={ss}
-                storeCategoryMeta={storeCategoryMeta}
-                collapseTick={collapseTick}
-              />
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </details>
-  )
-}
-
-function SubsubStoreSection({
-  node,
-  storeCategoryMeta,
-  collapseTick,
-}: {
-  node: SubsubcategoriaRow
-  storeCategoryMeta: { id: string; name: string; sortOrder: number }
-  collapseTick: number
-}) {
-  const ssRef = useDetailsCollapseRef(collapseTick)
-  const [productGridEpoch, setProductGridEpoch] = useState(0)
-  const list = node.products ?? []
-  const n = list.length
-  return (
-    <details
-      ref={ssRef}
-      onToggle={(e) => {
-        if (e.currentTarget.open) setProductGridEpoch((k) => k + 1)
-      }}
-      className={storeCatalogFrameSubsubClass}
-    >
-      <summary
-        className={`${storeCatalogSummarySubsubClass} rounded-t-lg bg-rose-950/35 px-3 py-2.5 hover:bg-rose-900/45 active:scale-[0.998] sm:px-3.5`}
-      >
-        <span className="min-w-0 text-left">
-          <span className="text-[9px] font-semibold uppercase tracking-wider text-rose-400/80">
-            Precio
-          </span>
-          <span className="mt-0.5 block truncate text-sm font-medium tracking-wide text-rose-100">
-            {upperCategoryLabel(node.name)}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          {n > 0 ? (
-            <span
-              className={storeAccordionCountSubsub}
-              title={`${n} producto${n === 1 ? '' : 's'}`}
-            >
-              {n}
-            </span>
-          ) : null}
-          <AccordionChevron className="h-4 w-4 text-rose-400/90" />
-        </span>
-      </summary>
-      <div className="border-t border-rose-900/25 bg-zinc-950/20 px-2 py-3 sm:px-3">
-        {list.length > 0 && productGridEpoch > 0 ? (
-          <ProductStoreGrid
-            key={productGridEpoch}
-            products={list}
-            storeCategoryMeta={storeCategoryMeta}
-          />
-        ) : null}
-      </div>
-    </details>
-  )
-}
-
-function StoreProductLine({
-  p,
-  storeCategoryMeta,
-  onOpenPhotos,
-}: {
-  p: ProductRow
-  storeCategoryMeta: { id: string; name: string; sortOrder: number }
-  onOpenPhotos: () => void
-}) {
-  const { lines, addLine, setQty } = useCart()
-  const variants = useMemo(() => p.variants ?? EMPTY_PRODUCT_VARIANTS, [p.variants])
-  const hasVariants = variants.length > 0
-
-  const defaultVariantId = useMemo(
-    () => (hasVariants ? pickDefaultStoreVariantId(variants) : null),
-    [hasVariants, variants],
-  )
-
-  const [variantId, setVariantId] = useState<string | null>(() =>
-    pickDefaultStoreVariantId(p.variants ?? EMPTY_PRODUCT_VARIANTS),
-  )
-
-  useEffect(() => {
-    if (!hasVariants) return
-    const stillOk =
-      variantId != null && variants.some((v) => v.id === variantId && isStoreVariantListed(v))
-    if (!stillOk && defaultVariantId != null) setVariantId(defaultVariantId)
-  }, [hasVariants, variants, variantId, defaultVariantId])
-
-  const selected = variantId ? (variants.find((v) => v.id === variantId) ?? null) : null
-  const displayStock = hasVariants ? (selected ? selected.stock_quantity : 0) : p.stock_quantity
-  const cartVid = hasVariants ? variantId : null
-  const qty =
-    lines.find((l) => l.productId === p.id && (l.variantId ?? null) === (cartVid ?? null))?.quantity ?? 0
-  const noActiveVariants = hasVariants && !variants.some((v) => isStoreVariantListed(v))
-  const addBlocked = noActiveVariants
-  const unitPrice = Number(p.price)
-  const paths = collectProductImagePaths(p)
-  const thumbUrl = paths[0] ? getProductImageUrl(paths[0], 'card') : null
-
-  const displayName =
-    hasVariants && selected ? `${p.name} — talle ${selected.size_label}` : p.name
-
-  return (
-    <article className="overflow-visible rounded-lg border border-red-500/45 bg-zinc-950/25 p-2 shadow-md ring-1 ring-red-500/25 sm:p-3">
-      <div className="min-w-0 rounded-lg border border-zinc-800/60 bg-zinc-900/45 p-3">
-        <h3 className="mb-2 text-sm font-medium leading-snug text-zinc-100">{p.name}</h3>
-        <div className="flex gap-3">
-          {paths.length > 0 ? (
-            <button
-              type="button"
-              onClick={onOpenPhotos}
-              className="group/img relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-zinc-800 text-left ring-zinc-600 transition hover:ring-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-              aria-label={`Ver fotos de ${p.name}`}
-            >
-              {thumbUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={thumbUrl}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-500">foto</div>
-              )}
-              {paths.length > 1 ? (
-                <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
-                  +{paths.length - 1}
+              Venta por mayor
+            </Link>
+            <button type="button" onClick={() => setCartOpen(true)} className="btn btn-primary">
+              Carrito
+              {cartCount > 0 ? (
+                <span className="min-w-6 rounded-full bg-white px-1.5 py-0.5 text-[0.8125rem] font-bold tabular-nums text-[#3a1d18]">
+                  {cartCount}
                 </span>
               ) : null}
             </button>
-          ) : (
-            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-800 text-[10px] text-zinc-600">
-              sin foto
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            {p.description ? (
-              <p className="line-clamp-2 text-xs text-zinc-500">{p.description}</p>
-            ) : null}
-            <p className="mt-2 text-rose-300">{formatMoneyArs(unitPrice)}</p>
-            {hasVariants ? (
-              <div className="mt-2">
-                <label
-                  htmlFor={`store-product-variant-${p.id}`}
-                  className="block text-[10px] font-medium uppercase tracking-wide text-zinc-500"
-                >
-                  Talle
-                </label>
-                <select
-                  id={`store-product-variant-${p.id}`}
-                  name={`product_variant_${p.id}`}
-                  autoComplete="off"
-                  className="mt-1 w-full max-w-[12rem] rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
-                  value={variantId ?? ''}
-                  disabled={noActiveVariants}
-                  onChange={(e) => {
-                    const next = e.target.value
-                    setVariantId(next.length > 0 ? next : null)
-                  }}
-                >
-                  {noActiveVariants ? <option value="">Sin talles disponibles</option> : null}
-                  {variants.map((v) => (
-                    <option key={v.id} value={v.id} disabled={!isStoreVariantListed(v)}>
-                      {v.size_label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-            {noActiveVariants ? (
-              <p className="mt-1 text-xs text-zinc-500">No disponible por el momento</p>
-            ) : null}
-            <div className="mt-2 flex items-center gap-2">
-              <button
-                type="button"
-                disabled={qty <= 0}
-                aria-label="Quitar uno del carrito"
-                onClick={() => setQty(p.id, cartVid, qty - 1)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-rose-700/50 bg-zinc-950/90 text-lg font-semibold leading-none text-rose-100 shadow-inner shadow-black/20 transition hover:border-rose-500/70 hover:bg-rose-950/50 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
-              >
-                −
-              </button>
-              <span className="min-w-[2rem] text-center text-sm font-semibold tabular-nums text-zinc-100">
-                {qty}
-              </span>
-              <button
-                type="button"
-                disabled={addBlocked}
-                aria-label="Sumar uno al carrito"
-                onClick={() => {
-                  const firstPath = collectProductImagePaths(p)[0] ?? null
-                  addLine({
-                    productId: p.id,
-                    variantId: cartVid,
-                    variantLabel: selected?.size_label ?? null,
-                    name: displayName,
-                    unitPrice,
-                    maxStock: displayStock,
-                    imagePath: firstPath,
-                    categoryId: storeCategoryMeta.id,
-                    categoryName: storeCategoryMeta.name,
-                    categorySortOrder: storeCategoryMeta.sortOrder,
-                  })
-                }}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-rose-500/60 bg-gradient-to-b from-rose-600 to-rose-800 text-lg font-semibold leading-none text-white shadow-md shadow-rose-950/40 transition hover:from-rose-500 hover:to-rose-700 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
-              >
-                +
-              </button>
-            </div>
           </div>
         </div>
-      </div>
-    </article>
+      </header>
+
+      <main>
+        <section className="relative isolate overflow-hidden bg-[#2b1714] text-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/portada.webp"
+            alt=""
+            width={1400}
+            height={448}
+            fetchPriority="high"
+            className="absolute inset-x-0 top-0 -z-10 h-[19rem] w-full object-cover object-[43%_50%] sm:h-full sm:object-[50%_50%]"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 -z-10 h-[19.1rem] bg-gradient-to-t from-[#2b1714] via-transparent to-transparent sm:h-full sm:bg-gradient-to-r sm:from-[#1f0f0c]/90 sm:via-[#1f0f0c]/50"
+          />
+          <div className="mx-auto flex max-w-6xl flex-col justify-end px-4 pb-9 pt-[17.25rem] sm:min-h-[27rem] sm:justify-center sm:px-6 sm:py-14">
+            <h1 className="max-w-[13ch] text-balance font-display text-[2.375rem] font-semibold leading-[1.06] sm:text-[3.25rem]">
+              Joyas de acero quirúrgico
+            </h1>
+            <p className="mt-4 max-w-[36ch] text-[1.0625rem] leading-relaxed text-[#fbeee9]">
+              Elegí lo que te gusta y mandanos el pedido por WhatsApp.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <a href="#catalogo" className="btn bg-white text-[#3a1d18] hover:bg-[#f6e4dc]">
+                Ver catálogo
+              </a>
+              <p className="text-[0.9375rem] font-semibold">Oferta en compras: 10%</p>
+            </div>
+          </div>
+        </section>
+
+        {categories.length === 0 ? (
+          <p className="mx-auto max-w-6xl px-4 py-20 text-center text-muted sm:px-6">
+            No pudimos mostrar el catálogo. Probá recargar la página en unos minutos.
+          </p>
+        ) : (
+          <>
+            <section aria-label="Categorías" className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10">
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4">
+                {categories.map((c, i) => {
+                  const photo = categoryPhoto(c, items)
+                  return (
+                    <li key={c.id} className={i < 2 ? 'sm:col-span-3' : i === categories.length - 1 && categories.length % 2 === 1 ? 'col-span-2' : 'sm:col-span-2'}>
+                      <button
+                        type="button"
+                        aria-pressed={cat === c.slug}
+                        onClick={() => navigate({ cat: c.slug })}
+                        className={`group relative isolate flex h-40 w-full items-end overflow-hidden rounded-2xl bg-[#3a211b] text-left text-white ${i < 2 ? 'sm:h-56' : 'sm:h-44'}`}
+                      >
+                        {photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={photo.src}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            style={{ objectPosition: photo.position }}
+                            className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                          />
+                        ) : null}
+                        <span
+                          aria-hidden
+                          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1f0f0c]/90 via-[#1f0f0c]/20 to-transparent"
+                        />
+                        <span className="p-4">
+                          <span className="block font-display text-[1.375rem] font-semibold leading-tight sm:text-[1.625rem]">
+                            {c.label}
+                          </span>
+                          <span className="text-[0.875rem] tabular-nums text-[#fbeee9]">
+                            {c.count} {c.count === 1 ? 'producto' : 'productos'}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+
+            <section
+              id="catalogo"
+              ref={catalogRef}
+              aria-labelledby="catalogo-titulo"
+              className="mx-auto max-w-6xl scroll-mt-16 px-4 pb-16 pt-10 sm:px-6 sm:pt-14"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                <div>
+                  <h2
+                    id="catalogo-titulo"
+                    className="font-display text-[1.875rem] font-semibold leading-tight sm:text-4xl"
+                  >
+                    {activeCategory ? activeCategory.label : 'Todo el catálogo'}
+                  </h2>
+                  <p className="mt-1 text-[0.9375rem] tabular-nums text-muted" aria-live="polite">
+                    {results.length} {results.length === 1 ? 'producto' : 'productos'}
+                  </p>
+                </div>
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <input
+                    id="buscar"
+                    type="search"
+                    aria-label="Buscar en el catálogo"
+                    placeholder="Buscar"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="field min-w-0 flex-1 sm:w-64"
+                  />
+                  <select
+                    id="orden"
+                    aria-label="Ordenar"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as Sort)}
+                    className="field !w-auto flex-none"
+                  >
+                    <option value="destacado">Destacados</option>
+                    <option value="menor">Menor precio</option>
+                    <option value="mayor">Mayor precio</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-2.5">
+                <FilterRow label="Categoría" active={cat ?? null}>
+                  <Chip on={!activeCategory} onClick={() => navigate({})}>
+                    Todo
+                  </Chip>
+                  {categories.map((c) => (
+                    <Chip key={c.id} on={cat === c.slug} onClick={() => navigate({ cat: c.slug })}>
+                      {c.label}
+                    </Chip>
+                  ))}
+                </FilterRow>
+                {types.length > 0 ? (
+                  <FilterRow label="Tipo" active={tipo}>
+                    <Chip on={!activeType} onClick={() => navigate({ cat })}>
+                      Todos
+                    </Chip>
+                    {types.map((t) => (
+                      <Chip
+                        key={t}
+                        on={activeType === t}
+                        onClick={() => navigate({ cat, tipo: slugify(t) })}
+                      >
+                        {sentenceLabel(t)}
+                      </Chip>
+                    ))}
+                  </FilterRow>
+                ) : null}
+                {prices.length > 1 ? (
+                  <FilterRow label="Precio" active={activePrice}>
+                    {prices.map((n) => (
+                      <Chip
+                        key={n}
+                        on={activePrice === n}
+                        onClick={() => navigate({ cat, tipo, precio: activePrice === n ? null : n })}
+                      >
+                        {formatMoneyArs(n)}
+                      </Chip>
+                    ))}
+                  </FilterRow>
+                ) : null}
+              </div>
+
+              {results.length === 0 ? (
+                <div className="mt-8 rounded-2xl bg-tint px-6 py-12 text-center">
+                  <p className="text-lg font-semibold">No encontramos productos con esos filtros</p>
+                  <button type="button" onClick={clearFilters} className="btn btn-primary mt-5">
+                    Ver todo el catálogo
+                  </button>
+                </div>
+              ) : (
+                <ProductGrid
+                  key={`${cat ?? ''}|${tipo ?? ''}|${activePrice ?? ''}|${search}|${sort}`}
+                  items={results}
+                />
+              )}
+              {filtered && results.length > 0 ? (
+                <p className="mt-6 text-center">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="min-h-11 text-[0.9375rem] font-medium text-copper underline underline-offset-4"
+                  >
+                    Quitar filtros
+                  </button>
+                </p>
+              ) : null}
+            </section>
+
+            <section className="bg-tint">
+              <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-6 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.6fr] md:py-16">
+                <h2 className="font-display text-[1.875rem] font-semibold leading-tight">Cómo comprar</h2>
+                <ol className="list-decimal space-y-3 pl-5 text-[1.0625rem] leading-relaxed marker:font-semibold marker:text-copper">
+                  <li>Agregá al carrito lo que te guste.</li>
+                  <li>Tocá «Comprar por WhatsApp»: se abre el chat con tu pedido ya escrito.</li>
+                  <li>Te confirmamos la disponibilidad y coordinamos la entrega.</li>
+                </ol>
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+      <StoreFooter />
+
+      {cartCount > 0 && !cartOpen ? (
+        <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-page px-4 pt-3 sm:hidden">
+          <button type="button" onClick={() => setCartOpen(true)} className="btn btn-primary w-full justify-between">
+            <span>
+              Ver carrito ({cartCount})
+            </span>
+            <span className="tabular-nums">{formatMoneyArs(subtotal)}</span>
+          </button>
+        </div>
+      ) : null}
+
+      <StoreCartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+    </div>
   )
 }
 
-function ProductStoreGrid({
-  products,
-  storeCategoryMeta,
+function FilterRow({
+  label,
+  active,
+  children,
 }: {
-  products: ProductRow[]
-  storeCategoryMeta: { id: string; name: string; sortOrder: number }
+  label: string
+  /** Al cambiar, el filtro elegido se desplaza a la vista (en celular la fila se desliza). */
+  active: string | number | null
+  children: React.ReactNode
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = ref.current
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!row || !chip) return
+    row.scrollLeft +=
+      chip.getBoundingClientRect().left - row.getBoundingClientRect().left - 16
+  }, [active])
+
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-label={label}
+      className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0"
+    >
+      {children}
+    </div>
+  )
+}
+
+function Chip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button type="button" className="chip" aria-pressed={on} onClick={onClick}>
+      {children}
+    </button>
+  )
+}
+
+function ProductGrid({ items }: { items: Item[] }) {
+  const [limit, setLimit] = useState(PAGE_SIZE)
   const [lightbox, setLightbox] = useState<ProductLightboxPayload | null>(null)
+  const remaining = items.length - limit
+
+  function openPhotos({ product: p, category }: Item) {
+    const imagePaths = collectProductImagePaths(p)
+    if (imagePaths.length === 0) return
+    setLightbox({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price: Number(p.price),
+      imagePaths,
+      focusLower: productLightboxFocusLowerForCategory(category.name),
+    })
+  }
 
   return (
     <>
@@ -826,34 +543,24 @@ function ProductStoreGrid({
         onClose={() => setLightbox(null)}
         portalToBody
       />
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {products.map((p) => {
-          const paths = collectProductImagePaths(p)
-          const unitPrice = Number(p.price)
-          const variantDataKey = storeVariantDataKey(p.variants)
-          const openPreview = () => {
-            if (paths.length === 0) return
-            setLightbox({
-              id: p.id,
-              name: p.name,
-              description: p.description,
-              price: unitPrice,
-              imagePaths: paths,
-              focusLower: productLightboxFocusLowerForCategory(storeCategoryMeta.name),
-            })
-          }
-          return (
-            <li key={p.id} className="list-none">
-              <StoreProductLine
-                key={`${p.id}:${variantDataKey}`}
-                p={p}
-                storeCategoryMeta={storeCategoryMeta}
-                onOpenPhotos={openPreview}
-              />
-            </li>
-          )
-        })}
+      <ul className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+        {items.slice(0, limit).map((it) => (
+          <li key={it.product.id} className="min-w-0">
+            <StoreProductCard
+              product={it.product}
+              category={it.category}
+              onOpenPhotos={() => openPhotos(it)}
+            />
+          </li>
+        ))}
       </ul>
+      {remaining > 0 ? (
+        <div className="mt-10 text-center">
+          <button type="button" onClick={() => setLimit((n) => n + PAGE_SIZE)} className="btn btn-primary px-8">
+            Ver más productos ({remaining})
+          </button>
+        </div>
+      ) : null}
     </>
   )
 }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import {
   fetchWholesaleCategorySummaries,
-  fetchWholesaleProductsPage,
+  fetchPublicWholesaleProductsPage,
 } from '@/lib/fetch-wholesale'
 import { resolveCategoryDbNames } from '@/lib/wholesale-categories'
 import type { WholesaleSort } from '@/lib/wholesale-tags'
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     const priceMin = parseNum(searchParams.get('min'))
     const priceMax = parseNum(searchParams.get('max'))
 
-    const result = await fetchWholesaleProductsPage(supabase, {
+    const result = await fetchPublicWholesaleProductsPage(supabase, {
       categoryNames,
       categoryName: categoryNames ? undefined : searchParams.get('category') ?? undefined,
       search,

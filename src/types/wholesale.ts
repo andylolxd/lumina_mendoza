@@ -18,6 +18,19 @@ export type WholesaleProductRow = {
   updated_at: string
 }
 
+/** Lo que puede ver el público: sin costo, margen ni datos del proveedor. */
+export type PublicWholesaleProduct = Pick<
+  WholesaleProductRow,
+  | 'id'
+  | 'name'
+  | 'category_name'
+  | 'sell_price'
+  | 'image_path'
+  | 'color_tags'
+  | 'material_tags'
+  | 'featured'
+>
+
 export type WholesaleCategorySummary = {
   name: string
   count: number

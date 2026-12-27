@@ -34,7 +34,7 @@ function statusClass(s: PedidoListRow['status']) {
 }
 
 const pedidoStatusBadgeFrame =
-  'rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide'
+  'rounded-md border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide'
 
 function historySortKey(r: PedidoListRow) {
   if (r.status === 'accepted' && r.accepted_at) return new Date(r.accepted_at).getTime()
@@ -200,7 +200,7 @@ export function PedidosPanel({
                   <span className="text-zinc-200">{confirm.row.admin_note}</span>
                 </p>
               ) : null}
-              <p className="mt-2 break-all font-mono text-[11px] text-zinc-500">ID {confirm.row.id}</p>
+              <p className="mt-2 break-all font-mono text-xs text-zinc-500">ID {confirm.row.id}</p>
             </div>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
@@ -255,7 +255,7 @@ export function PedidosPanel({
               onClick={() => setTab('pendientes')}
               className={`rounded-lg border px-3 py-2 text-sm font-semibold text-white transition ${
                 tab === 'pendientes'
-                  ? 'border-zinc-500/55 bg-zinc-950/88 shadow-sm ring-1 ring-white/10'
+                  ? 'border-transparent !bg-primary !text-on-primary'
                   : 'border-zinc-700/50 bg-zinc-950/38 hover:bg-zinc-950/48'
               }`}
             >
@@ -266,7 +266,7 @@ export function PedidosPanel({
               onClick={() => setTab('historial')}
               className={`rounded-lg border px-3 py-2 text-sm font-semibold text-white transition ${
                 tab === 'historial'
-                  ? 'border-zinc-500/55 bg-zinc-950/88 shadow-sm ring-1 ring-white/10'
+                  ? 'border-transparent !bg-primary !text-on-primary'
                   : 'border-zinc-700/50 bg-zinc-950/38 hover:bg-zinc-950/48'
               }`}
             >

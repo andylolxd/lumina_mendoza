@@ -252,32 +252,32 @@ export function SharedCartView({
           return (
             <article
               key={`${idx}-${it.product_id}-${it.variant_id ?? 'x'}`}
-              className="overflow-hidden rounded-xl border border-red-500/40 bg-zinc-900/40 shadow-md ring-1 ring-red-500/20"
+              className="overflow-hidden rounded-xl border border-line bg-surface"
             >
               <div className="flex gap-3 p-3">
                 {thumb ? (
                   <button
                     type="button"
                     onClick={() => openLightbox(it)}
-                    className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg bg-zinc-800 text-left ring-zinc-600 transition hover:ring-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg bg-tint text-left transition"
                     aria-label={`Ver fotos de ${it.name}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={thumb} alt="" className="h-full w-full object-contain" />
                     {paths.length > 1 ? (
-                      <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-medium text-zinc-200">
+                      <span className="absolute bottom-1 right-1 rounded bg-[#2b1714]/80 px-1.5 py-0.5 text-[0.8125rem] font-medium text-white">
                         +{paths.length - 1}
                       </span>
                     ) : null}
                   </button>
                 ) : (
-                  <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-[10px] text-zinc-500">
+                  <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-tint text-[0.8125rem] text-muted">
                     sin foto
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold leading-snug text-zinc-100">{it.name}</h3>
-                  <p className="mt-1 text-xs text-rose-200/90">
+                  <h3 className="text-sm font-semibold leading-snug text-ink">{it.name}</h3>
+                  <p className="mt-1 text-[0.875rem] text-muted">
                     {formatPrice(it.unit_price)} c/u · total{' '}
                     <span className="font-semibold">{formatPrice(it.unit_price * it.quantity)}</span>
                   </p>
@@ -285,7 +285,7 @@ export function SharedCartView({
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-600 bg-zinc-950 text-lg leading-none text-zinc-200 hover:bg-zinc-800"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-lg leading-none text-ink"
                         aria-label="Menos cantidad"
                         onClick={() => setQty(idx, it.quantity - 1)}
                       >
@@ -294,7 +294,7 @@ export function SharedCartView({
                       <span className="min-w-[2rem] text-center text-sm font-semibold tabular-nums">{it.quantity}</span>
                       <button
                         type="button"
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-600/60 bg-rose-900/40 text-lg leading-none text-rose-50 hover:bg-rose-800/50"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-lg leading-none text-ink"
                         aria-label="Más cantidad"
                         onClick={() => setQty(idx, it.quantity + 1)}
                       >
@@ -303,13 +303,13 @@ export function SharedCartView({
                       <button
                         type="button"
                         onClick={() => removeLine(idx)}
-                        className="ml-auto text-xs text-white underline decoration-white/40 underline-offset-2 hover:decoration-white"
+                        className="ml-auto text-[0.8125rem] text-ink underline underline-offset-2"
                       >
                         Quitar del pedido
                       </button>
                     </div>
                   ) : (
-                    <p className="mt-2 text-sm text-zinc-400">Cantidad: {it.quantity}</p>
+                    <p className="mt-2 text-sm text-muted">Cantidad: {it.quantity}</p>
                   )}
                 </div>
               </div>
@@ -318,29 +318,29 @@ export function SharedCartView({
         })}
       </div>
 
-      <footer className="mt-6 rounded-xl border border-zinc-700/70 bg-zinc-950/85 px-4 py-4 shadow-lg ring-1 ring-black/30 backdrop-blur-md">
-        <p className="flex flex-wrap items-baseline justify-between gap-2 text-base font-semibold text-zinc-50">
+      <footer className="mt-6 rounded-xl border border-line bg-surface px-4 py-4">
+        <p className="flex flex-wrap items-baseline justify-between gap-2 text-base font-semibold text-ink">
           <span>Total</span>
           <span className="tabular-nums">{formatPrice(subtotal)}</span>
         </p>
         {footerLinks ? (
-          <div className="mt-4 flex flex-col items-center gap-3 border-t border-zinc-600/50 pt-4">{footerLinks}</div>
+          <div className="mt-4 flex flex-col items-center gap-3 border-t border-line pt-4">{footerLinks}</div>
         ) : null}
       </footer>
 
       {isAdmin && !canEdit && initialAdminNote ? (
-        <div className="mt-6 rounded-xl border border-zinc-700 bg-zinc-900/35 p-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-white">Nota interna</h3>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white">{initialAdminNote}</p>
+        <div className="mt-6 rounded-xl border border-line bg-surface p-4">
+          <h3 className="text-[0.8125rem] font-semibold text-ink">Nota interna</h3>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">{initialAdminNote}</p>
         </div>
       ) : null}
 
       {canEdit ? (
-        <div className="mt-8 space-y-6 rounded-xl border border-zinc-800 bg-zinc-900/30 p-4">
-          <div className="border-b border-zinc-800 pb-6">
-            <h3 className="text-sm font-semibold text-white">Nota interna</h3>
-            <p className="mt-1 text-xs text-white">
-              Solo la ve el equipo. Se muestra en <strong className="text-white">{adminPanelLabel}</strong> junto al estado del
+        <div className="mt-8 space-y-6 rounded-xl border border-line bg-surface p-4">
+          <div className="border-b border-line pb-6">
+            <h3 className="text-sm font-semibold text-ink">Nota interna</h3>
+            <p className="mt-1 text-[0.875rem] text-muted">
+              Solo la ve el equipo. Se muestra en <strong className="text-ink">{adminPanelLabel}</strong> junto al estado del
               pedido. Podés borrarla cuando quieras.
             </p>
             <textarea
@@ -349,14 +349,14 @@ export function SharedCartView({
               maxLength={500}
               rows={3}
               placeholder="Ej. enviar a Rivadavia, retira por depósito…"
-              className="mt-3 w-full resize-y rounded-lg border border-zinc-600 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-rose-600/50 focus:outline-none focus:ring-1 focus:ring-rose-800/40"
+              className="field mt-3 resize-y"
             />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={noteBusy}
                 onClick={() => void saveAdminNote(adminNote.trim() === '' ? null : adminNote.trim().slice(0, 500))}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600 disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {noteBusy ? 'Guardando…' : 'Guardar nota'}
               </button>
@@ -367,40 +367,40 @@ export function SharedCartView({
                   setAdminNote('')
                   void saveAdminNote(null)
                 }}
-                className="rounded-lg border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+                className="btn btn-quiet"
               >
                 Borrar nota
               </button>
-              <span className="text-[11px] text-white">{adminNote.length}/500</span>
+              <span className="text-[0.8125rem] text-ink">{adminNote.length}/500</span>
             </div>
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-white">Guardar cambios al pedido</h3>
-            <p className="mt-1 text-xs text-white">
+            <h3 className="text-sm font-semibold text-ink">Guardar cambios al pedido</h3>
+            <p className="mt-1 text-[0.875rem] text-muted">
               Ajustá cantidades o quitá productos antes de enviarle al cliente. Luego tocá Guardar.
             </p>
-            {saveErr ? <p className="mt-2 text-sm text-amber-300">{saveErr}</p> : null}
+            {saveErr ? <p className="mt-2 text-sm text-[var(--danger)]">{saveErr}</p> : null}
             <button
               type="button"
               disabled={saveBusy || items.length === 0}
               onClick={() => void save()}
-              className="mt-3 rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600 disabled:opacity-50"
+              className="btn btn-primary mt-3"
             >
               {saveBusy ? 'Guardando…' : 'Guardar pedido'}
             </button>
           </div>
 
-          <div className="border-t border-zinc-800 pt-6">
-            <h3 className="text-sm font-semibold text-white">Enviar pedido por WhatsApp</h3>
-            <p className="mt-1 text-xs text-white">
+          <div className="border-t border-line pt-6">
+            <h3 className="text-sm font-semibold text-ink">Enviar pedido por WhatsApp</h3>
+            <p className="mt-1 text-[0.875rem] text-muted">
               Código de país (por defecto Argentina 549) y el número sin repetir el código. Usá «Solo guardar número»
               para guardarlo en el pedido (así queda al aceptar la venta y para el aviso de confirmación). Luego podés
               abrir WhatsApp con el detalle y el enlace.
             </p>
             <div className="mt-4 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
               <div className="sm:w-28">
-                <label htmlFor="shared-cart-wa-country" className="block text-xs font-medium text-white">
+                <label htmlFor="shared-cart-wa-country" className="block text-[0.8125rem] font-medium text-ink">
                   Código país
                 </label>
                 <input
@@ -412,11 +412,11 @@ export function SharedCartView({
                   placeholder="549"
                   value={waCountry}
                   onChange={(e) => setWaCountry(e.target.value.replace(/\D/g, ''))}
-                  className="mt-1 w-full rounded-lg border border-zinc-600 bg-zinc-950 px-2 py-2 text-center text-sm tabular-nums text-zinc-100"
+                  className="field mt-1 text-center tabular-nums"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <label htmlFor="shared-cart-wa-local" className="block text-xs font-medium text-white">
+                <label htmlFor="shared-cart-wa-local" className="block text-[0.8125rem] font-medium text-ink">
                   Número (sin código país)
                 </label>
                 <input
@@ -428,7 +428,7 @@ export function SharedCartView({
                   placeholder="2615000000"
                   value={waLocal}
                   onChange={(e) => setWaLocal(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-zinc-600 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="field mt-1"
                 />
               </div>
             </div>
@@ -437,14 +437,14 @@ export function SharedCartView({
                 type="button"
                 disabled={phoneBusy}
                 onClick={() => void savePhoneOnly()}
-                className="rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
+                className="btn btn-quiet"
               >
                 {phoneBusy ? '…' : 'Solo guardar número'}
               </button>
               <button
                 type="button"
                 onClick={openWhatsAppToClient}
-                className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-500"
+                className="btn btn-wa"
               >
                 Abrir WhatsApp con este pedido
               </button>
