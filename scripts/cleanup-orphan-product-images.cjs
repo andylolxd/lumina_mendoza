@@ -30,16 +30,32 @@ function loadEnvLocal() {
   return out
 }
 
+/** Supabase devuelve como máximo 1000 filas por consulta: sin paginar, el resto parecería huérfano. */
+async function selectAll(sb, table, columns) {
+  const rows = []
+  for (;;) {
+    const { data, error } = await sb
+      .from(table)
+      .select(columns)
+      .order('id')
+      .range(rows.length, rows.length + 999)
+    if (error) throw error
+    rows.push(...data)
+    if (data.length < 1000) return rows
+  }
+}
+
 async function listAllObjects(sb, bucket) {
   const { data: top, error } = await sb.storage.from(bucket).list('', { limit: 1000 })
   if (error) throw error
   const all = []
-  for (const entry of top ?? []) {
-    if (entry.id) {
-      all.push(entry.name)
-      continue
-    }
-    all.push(...(await listPrefix(sb, bucket, entry.name)))
+  const folders = []
+  for (const entry of top ?? []) (entry.id ? all : folders).push(entry.name)
+  // Hay una carpeta por producto: se revisan de a 10 para no tardar minutos.
+  for (let i = 0; i < folders.length; i += 10) {
+    const batch = folders.slice(i, i + 10)
+    const lists = await Promise.all(batch.map((name) => listPrefix(sb, bucket, name)))
+    for (const list of lists) all.push(...list)
   }
   return all
 }
@@ -82,13 +98,12 @@ async function main() {
   const sb = createClient(url, key)
   const bucket = 'product-images'
 
-  const { data: products, error: pErr } = await sb
-    .from('products')
-    .select('image_path, image_gallery')
-  if (pErr) throw pErr
+  const products = await selectAll(sb, 'products', 'image_path, image_gallery')
+  // Las fotos por mayor viven en el mismo bucket.
+  const wholesale = await selectAll(sb, 'wholesale_products', 'image_path')
 
   const referenced = new Set()
-  for (const row of products ?? []) {
+  for (const row of [...products, ...wholesale]) {
     if (row.image_path?.trim()) referenced.add(row.image_path.trim())
     const gallery = row.image_gallery
     if (Array.isArray(gallery)) {
