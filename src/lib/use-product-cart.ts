@@ -17,7 +17,8 @@ export function useProductCart(p: ProductRow, category: StoreCategoryMeta) {
     .filter((v) => (v.active ?? true) && v.stock_quantity > 0)
     .sort((a, b) => a.size_label.localeCompare(b.size_label, 'es', { numeric: true }))
   const selected = sizes.find((v) => v.id === chosenId) ?? (sizes.length === 1 ? sizes[0]! : null)
-  const unavailable = variants.length > 0 && sizes.length === 0
+  /** Agotado: sin talles con stock o, si no lleva talles, sin stock propio. */
+  const unavailable = variants.length > 0 ? sizes.length === 0 : p.stock_quantity < 1
   /** El talle se elige a mano: uno por defecto termina en pedidos equivocados. */
   const needsSize = variants.length > 0 && !selected
   const variantId = selected?.id ?? null
